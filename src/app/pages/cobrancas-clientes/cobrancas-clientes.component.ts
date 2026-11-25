@@ -320,11 +320,16 @@ export class CobrancasClientesComponent implements OnInit, OnDestroy {
     } else if (situacao === 'CANCELADA') {
       etapas.push({ titulo: 'Cancelada', estado: 'falhou' });
     } else if (this.pixExpirado(c)) {
-      etapas.push({ titulo: 'Pix expirou sem pagamento', detalhe: c.recorrenciaDisponivel ? 'Envie a recorrência para gerar outro Pix' : 'Envie uma nova cobrança para gerar outro Pix', estado: 'falhou' });
+      // A consulta periódica troca o Pix vencido por outro com os juros do dia, no mesmo link.
+      etapas.push({ titulo: 'Atualizando o Pix com os juros do dia', detalhe: 'O mesmo link volta a funcionar em alguns minutos', estado: 'atual' });
     } else {
       etapas.push({
         titulo: c.temPix ? 'Aguardando pagamento' : 'Aguardando confirmação manual',
-        detalhe: c.temPix ? 'Baixa automática quando o cliente pagar' : 'Empresa sem cobrança Pix ativa no envio',
+        detalhe: !c.temPix
+          ? 'Empresa sem cobrança Pix ativa no envio'
+          : situacao === 'VENCIDA'
+            ? 'Vencida, mas ainda pagável: o Pix é renovado todo dia com multa e juros'
+            : 'Baixa automática quando o cliente pagar',
         estado: 'atual',
       });
     }

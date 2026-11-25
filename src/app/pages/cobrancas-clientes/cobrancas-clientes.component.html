@@ -139,7 +139,7 @@
     </li>
   </ol>
   <ng-container *ngIf="!mostrandoInativas()">
-    <div class="cc-andamento-acoes" *ngIf="c.linkPagamento && emAberto(c) && !pixExpirado(c)">
+    <div class="cc-andamento-acoes" *ngIf="c.linkPagamento && emAberto(c)">
       <a class="btn btn-ghost btn-xs" [href]="c.linkPagamento" target="_blank" rel="noopener">🔗 Página de pagamento</a>
       <button class="btn btn-ghost btn-xs" (click)="copiarLink(c)">
         {{ linkCopiado() === c.id ? '✅ Link copiado' : '📋 Copiar link' }}

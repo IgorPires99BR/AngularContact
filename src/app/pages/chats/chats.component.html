@@ -21,7 +21,7 @@
   <div class="chat-list-panel">
     <div class="chat-list-head">
       <input class="chat-search"
-             placeholder="🔍 Buscar conversa..."
+             placeholder="🔍 Buscar por nome, empresa ou telefone..."
              [ngModel]="search()"
              (ngModelChange)="search.set($event)">
     </div>
@@ -40,6 +40,7 @@
             <span class="badge badge-violet chat-flow-badge" *ngIf="c.respondendoPorFlow" title="Essa conversa está sendo respondida automaticamente pelo Flow">🤖 Flow</span>
             <span class="badge badge-amber chat-flow-badge" *ngIf="c.aguardandoAtendente" title="O robô não conseguiu conduzir e passou esta conversa para uma pessoa">🙋 Precisa de você</span>
           </div>
+          <div class="chat-cliente" *ngIf="c.nomeCliente" [title]="c.nomeCliente">🏢 {{ c.nomeCliente }}</div>
           <div class="chat-last">{{ c.ultimaMensagem | templateMessage }}</div>
         </div>
         <div class="chat-meta">
@@ -69,6 +70,7 @@
         <div>
           <div class="chat-win-name">{{ selected()!.nomeContato || 'Sem nome' }}</div>
           <div class="chat-win-status">
+            <span *ngIf="selected()!.nomeCliente">🏢 {{ selected()!.nomeCliente }} ·</span>
             {{ selected()!.telefone }}
             <span class="badge badge-violet" *ngIf="selected()!.respondendoPorFlow">🤖 Respondendo por Flow</span>
             <span class="badge badge-green" *ngIf="selected()!.flowAssumido">🧑‍💼 Assumido por você</span>
@@ -93,15 +95,47 @@
 
           <!-- Mensagens normais do chat -->
           <div *ngIf="m.from !== 'step'" class="msg-row" [class.msg-right]="m.from === 'bot'" [class.msg-left]="m.from === 'user'">
-            <div class="msg-bubble">
-              <ng-container [ngSwitch]="m.tipoMidia">
-                <img *ngSwitchCase="'image'" class="msg-media-image" [src]="m.previewUrl || mediaUrl(m.midiaId)" alt="Imagem" />
-                <audio *ngSwitchCase="'audio'" controls class="msg-media-audio" [src]="m.previewUrl || mediaUrl(m.midiaId)"></audio>
-                <a *ngSwitchCase="'document'" class="msg-media-document" [href]="m.previewUrl || mediaUrl(m.midiaId)" target="_blank" rel="noopener">
-                  📄 Documento
-                </a>
-                <ng-container *ngSwitchDefault>{{ m.text | templateMessage }}</ng-container>
-              </ng-container>
+            <div class="msg-bubble" [class.msg-bubble-sticker]="m.tipoMidia === 'sticker'">
+              <!-- Template: cabeçalho com mídia, corpo, rodapé e botões, como o cliente recebeu -->
+              <app-mensagem-whatsapp *ngIf="m.template; else mensagemComum"
+                variante="chat"
+                [cabecalho]="m.cabecalho ?? null"
+                [corpo]="m.text | templateMessage"
+                [rodape]="m.template.rodape ?? null"
+                [botoes]="m.template.botoes || []">
+              </app-mensagem-whatsapp>
+
+              <ng-template #mensagemComum>
+                <ng-container [ngSwitch]="m.tipoMidia">
+                  <ng-container *ngSwitchCase="'image'">
+                    <a [href]="m.previewUrl || mediaUrl(m.midiaId)" target="_blank" rel="noopener" *ngIf="m.previewUrl || mediaUrl(m.midiaId); else carregandoMidia">
+                      <img class="msg-media-image" [src]="m.previewUrl || mediaUrl(m.midiaId)" alt="Imagem" />
+                    </a>
+                  </ng-container>
+                  <ng-container *ngSwitchCase="'sticker'">
+                    <img *ngIf="m.previewUrl || mediaUrl(m.midiaId); else carregandoMidia" class="msg-media-sticker" [src]="m.previewUrl || mediaUrl(m.midiaId)" alt="Figurinha" />
+                  </ng-container>
+                  <ng-container *ngSwitchCase="'video'">
+                    <video *ngIf="m.previewUrl || mediaUrl(m.midiaId); else carregandoMidia" class="msg-media-video" controls preload="metadata" playsinline
+                           [src]="m.previewUrl || mediaUrl(m.midiaId)"></video>
+                  </ng-container>
+                  <ng-container *ngSwitchCase="'audio'">
+                    <audio *ngIf="m.previewUrl || mediaUrl(m.midiaId); else carregandoMidia" controls class="msg-media-audio" [src]="m.previewUrl || mediaUrl(m.midiaId)"></audio>
+                  </ng-container>
+                  <ng-container *ngSwitchCase="'document'">
+                    <a class="msg-media-document" [href]="m.previewUrl || mediaUrl(m.midiaId)" target="_blank" rel="noopener"
+                       [attr.download]="nomeDoDocumento(m)">
+                      <span class="msg-doc-icone">📄</span>
+                      <span class="msg-doc-nome">{{ nomeDoDocumento(m) }}</span>
+                    </a>
+                  </ng-container>
+                  <ng-container *ngSwitchDefault>{{ m.text | templateMessage }}</ng-container>
+                </ng-container>
+                <div class="msg-legenda" *ngIf="m.tipoMidia && legendaDaMidia(m)">{{ legendaDaMidia(m) }}</div>
+                <ng-template #carregandoMidia>
+                  <div class="msg-media-carregando">{{ midiaFalhou(m.midiaId) ? '⚠ Mídia indisponível' : '⏳ Carregando mídia…' }}</div>
+                </ng-template>
+              </ng-template>
               <div class="msg-time" *ngIf="m.time">
                 {{ m.time }}
                 <ng-container *ngIf="m.from === 'bot'">

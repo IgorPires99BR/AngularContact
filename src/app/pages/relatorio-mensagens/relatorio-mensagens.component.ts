@@ -17,6 +17,8 @@ interface RelatorioMensagem {
   origem: string | null;
   // Codigo + descricao do erro da Meta (ex: 131049), quando a entrega falhou depois de aceita.
   motivoFalha: string | null;
+  // Quem enviou (Disparador e Chat manual) ou "SISTEMA" (envios automáticos). Nulo na recebida.
+  usuario: string | null;
 }
 
 @Component({
@@ -50,7 +52,8 @@ export class RelatorioMensagensComponent implements OnInit {
     return this.mensagens().filter(m =>
       m.numeroOrigem?.toLowerCase().includes(termo) ||
       m.numeroDestino?.toLowerCase().includes(termo) ||
-      m.conteudo?.toLowerCase().includes(termo)
+      m.conteudo?.toLowerCase().includes(termo) ||
+      m.usuario?.toLowerCase().includes(termo)
     );
   });
 

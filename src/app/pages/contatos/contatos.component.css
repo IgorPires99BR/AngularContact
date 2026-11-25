@@ -29,3 +29,29 @@
   color: var(--text);
   line-height: 1.5;
 }
+
+/* Devedor precisa saltar aos olhos na lista: e quem a empresa vai cobrar primeiro. */
+.atraso-badge {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, .14);
+  border: 1px solid rgba(239, 68, 68, .35);
+  color: var(--danger);
+  font-size: .72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.atraso-filtro {
+  margin-left: 8px;
+  border: 1px solid rgba(239, 68, 68, .35);
+  background: transparent;
+  color: var(--danger);
+  white-space: nowrap;
+}
+
+.atraso-filtro-ativo {
+  background: rgba(239, 68, 68, .14);
+}

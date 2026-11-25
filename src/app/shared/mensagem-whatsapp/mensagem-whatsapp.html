@@ -1,0 +1,53 @@
+<div class="wa-msg" [class.wa-msg-chat]="variante() === 'chat'">
+  <div class="wa-balao">
+    <!-- Cabeçalho de texto -->
+    <div class="wa-cab-texto" *ngIf="cabecalho()?.tipo === 'TEXT' && cabecalho()?.texto">{{ cabecalho()!.texto }}</div>
+
+    <!-- Cabeçalho de mídia -->
+    <ng-container *ngIf="temCabecalhoDeMidia()">
+      <ng-container *ngIf="midiaExibivel(cabecalho()!.url) as url; else midiaReservada">
+        <img *ngIf="cabecalho()!.tipo === 'IMAGE' && !midiaComErro()" class="wa-midia" [src]="url" alt="Imagem do cabeçalho"
+             (error)="midiaComErro.set(true)">
+        <video *ngIf="cabecalho()!.tipo === 'VIDEO' && !midiaComErro()" class="wa-midia" [src]="url" controls preload="metadata"
+               (error)="midiaComErro.set(true)"></video>
+        <a *ngIf="cabecalho()!.tipo === 'DOCUMENT'" class="wa-doc" [href]="url" target="_blank" rel="noopener">
+          <span class="wa-doc-icone">📄</span>
+          <span class="wa-doc-nome">{{ cabecalho()!.nomeArquivo || 'Documento' }}</span>
+        </a>
+        <div *ngIf="midiaComErro() && cabecalho()!.tipo !== 'DOCUMENT'" class="wa-midia-reservada">
+          {{ cabecalho()!.tipo === 'VIDEO' ? '🎬' : '🖼️' }} Não foi possível carregar a mídia
+        </div>
+      </ng-container>
+      <ng-template #midiaReservada>
+        <div class="wa-midia-reservada">
+          {{ cabecalho()!.tipo === 'VIDEO' ? '🎬' : cabecalho()!.tipo === 'DOCUMENT' ? '📄' : '🖼️' }}
+          {{ cabecalho()!.descricao || (cabecalho()!.tipo === 'VIDEO' ? 'Vídeo' : cabecalho()!.tipo === 'DOCUMENT' ? 'Documento' : 'Imagem') }}
+        </div>
+      </ng-template>
+    </ng-container>
+
+    <div class="wa-corpo" *ngIf="corpo()" [innerHTML]="corpo() | whatsappFormat"></div>
+    <div class="wa-rodape" *ngIf="rodape()">{{ rodape() }}</div>
+    <div class="wa-meta">
+      <span *ngIf="hora()">{{ hora() }}</span>
+      <ng-content></ng-content>
+    </div>
+  </div>
+
+  <div class="wa-botoes" *ngIf="botoes().length > 0">
+    <ng-container *ngFor="let b of botoes()">
+      <a *ngIf="b.tipo === 'URL' && linkSeguro(b.url) as link; else botaoSemLink" class="wa-botao" [href]="link"
+         target="_blank" rel="noopener" [title]="link">
+        {{ iconeBotao(b.tipo) }} {{ b.texto }}
+      </a>
+      <ng-template #botaoSemLink>
+        <a *ngIf="b.tipo === 'PHONE_NUMBER' && b.telefone; else botaoTexto" class="wa-botao" [href]="'tel:' + b.telefone">
+          {{ iconeBotao(b.tipo) }} {{ b.texto }}
+        </a>
+        <ng-template #botaoTexto>
+          <span class="wa-botao" [title]="b.tipo === 'URL' && b.url ? b.url : ''">{{ iconeBotao(b.tipo) }} {{ b.texto }}</span>
+        </ng-template>
+      </ng-template>
+    </ng-container>
+  </div>
+</div>

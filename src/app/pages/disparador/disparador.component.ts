@@ -9,6 +9,7 @@ import { extrairMensagemErro } from '../../core/utils/erro-api.util';
 import { TemplateService } from '../templates/template.service';
 import { Template, TemplateComponente, parseComponentes, nomeDoTemplate } from '../templates/template.models';
 import { AssistenteIaBotaoComponent } from '../../shared/assistente-ia/assistente-ia-botao';
+import { BotaoMensagem, CabecalhoMensagem, MensagemWhatsappComponent } from '../../shared/mensagem-whatsapp/mensagem-whatsapp';
 import { ParametroService } from '../parametros/parametro.service';
 import {
   ParametroEmpresa, VariavelTemplate, dependeDoContato, dicaDaVariavel,
@@ -72,7 +73,7 @@ type VariavelBody = VariavelTemplate;
 @Component({
   selector: 'app-disparador',
   standalone: true,
-  imports: [CommonModule, FormsModule, AssistenteIaBotaoComponent],
+  imports: [CommonModule, FormsModule, AssistenteIaBotaoComponent, MensagemWhatsappComponent],
   templateUrl: './disparador.component.html',
   styleUrls: ['../shared-crud.css', './disparador.component.css'],
 })
@@ -182,17 +183,10 @@ export class DisparadorComponent implements OnInit, OnDestroy {
   // Como a mensagem fica para um contato específico (o primeiro selecionado, se houver)
   templatePreview = computed(() => {
     const tpl = this.templateAtivo();
-    if (!tpl) return 'Escolha um modelo de mensagem para ver como ela fica.';
+    if (!tpl) return '';
 
     const exemplo = this.selecionados()[0] || null;
-    let texto = '';
-
-    if (this.temMediaHeader()) {
-      const url = this.headerMediaUrl().trim();
-      texto += url ? `🖼️ [imagem/arquivo]: ${url}\n\n` : '🖼️ [imagem/arquivo do cabeçalho]\n\n';
-    }
-
-    texto += tpl.conteudo;
+    let texto = tpl.conteudo;
 
     this.variaveis().forEach((v, index) => {
       const valor = this.valorDaVariavel(v, exemplo).trim() || `[campo ${index + 1}]`;
@@ -202,7 +196,48 @@ export class DisparadorComponent implements OnInit, OnDestroy {
     return texto;
   });
 
+  previaCabecalho = computed<CabecalhoMensagem | null>(() => {
+    const comp = this.templateAtivo()?.componentesParsed?.find(c => c.Tipo === 0);
+    if (!comp) return null;
+    if (comp.FormatMidia === 1) return { tipo: 'TEXT', texto: comp.Texto };
+
+    const tipo = comp.FormatMidia === 3 ? 'VIDEO' : comp.FormatMidia === 4 ? 'DOCUMENT' : comp.FormatMidia === 2 ? 'IMAGE' : null;
+    if (!tipo) return null;
+
+    const url = this.headerMediaUrl().trim();
+    return {
+      tipo,
+      url: url || null,
+      nomeArquivo: url ? decodeURIComponent(url.split('/').pop()?.split('?')[0] || '') : null,
+      descricao: !url && this.cabecalhoOpcional() ? 'QR code do Pix de cada cliente' : 'Cole o link da mídia para ver aqui',
+    };
+  });
+
+  previaRodape = computed(() => this.templateAtivo()?.componentesParsed?.find(c => c.Tipo === 2)?.Texto || null);
+
+  // O link de verdade só existe no envio (o Pix é de cada cliente); a prévia mostra o botão como ele aparece.
+  previaBotoes = computed<BotaoMensagem[]>(() => {
+    const tpl = this.templateAtivo();
+    const botoes = tpl?.componentesParsed?.find(c => c.Tipo === 3)?.Botoes || [];
+    const parametro = this.buttonParams()[0]?.value.trim() || '';
+    return botoes.map(b => {
+      if (b.Tipo === 1) {
+        const dinamica = (b.Url || '').includes('{{1}}');
+        return {
+          tipo: 'URL' as const,
+          texto: b.Texto,
+          url: dinamica ? (parametro ? b.Url!.replace('{{1}}', encodeURIComponent(parametro)) : null) : b.Url,
+        };
+      }
+      if (b.Tipo === 2) return { tipo: 'PHONE_NUMBER' as const, texto: b.Texto, telefone: b.NumeroTelefone };
+      if (b.Tipo === 3) return { tipo: 'COPY_CODE' as const, texto: 'Copiar código' };
+      return { tipo: 'QUICK_REPLY' as const, texto: b.Texto };
+    });
+  });
+
   contatoDaPrevia = computed(() => this.selecionados()[0] || null);
+
+  readonly horaDaPrevia = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
   // Instrução pro assistente de IA "explicar" o template selecionado -- não há campo
   // de texto livre nesta tela (só variáveis de um template já aprovado pela Meta), então

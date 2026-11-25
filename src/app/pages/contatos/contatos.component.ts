@@ -35,6 +35,10 @@ interface Contato {
   // principal e aparece em "Inativos", de onde pode ser reativado.
   ativo?: boolean;
   dataInativacao?: string | null;
+  // Cobranças ativas vencidas e não pagas. ValorEmAtraso já vem com multa e juros de hoje.
+  cobrancasEmAtraso?: number;
+  valorEmAtraso?: number | null;
+  vencimentoMaisAntigoEmAtraso?: string | null;
 }
 
 @Component({
@@ -95,10 +99,16 @@ export class ContatosComponent implements OnInit {
   contatos = signal<Contato[]>([]);
   mostrandoInativos = signal(false);
 
+  apenasEmAtraso = signal(false);
+  totalEmAtraso = computed(() => this.contatos().filter(c => (c.cobrancasEmAtraso ?? 0) > 0).length);
+
   contatosFiltrados = computed(() => {
     const termo = this.search().toLowerCase().trim();
-    if (!termo) return this.contatos();
-    return this.contatos().filter(c =>
+    const base = this.apenasEmAtraso()
+      ? this.contatos().filter(c => (c.cobrancasEmAtraso ?? 0) > 0)
+      : this.contatos();
+    if (!termo) return base;
+    return base.filter(c =>
       (c.nomeContato && c.nomeContato.toLowerCase().includes(termo)) ||
       (c.nomeCliente && c.nomeCliente.toLowerCase().includes(termo)) ||
       c.telefone.toLowerCase().includes(termo) ||
@@ -318,6 +328,7 @@ export class ContatosComponent implements OnInit {
   alternarInativos() {
     this.mostrandoInativos.update(v => !v);
     this.search.set('');
+    this.apenasEmAtraso.set(false);
     this.cancelarEdicao();
     this.buscar();
   }

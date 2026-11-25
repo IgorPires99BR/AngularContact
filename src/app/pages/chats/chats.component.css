@@ -121,6 +121,15 @@
   flex-shrink: 0;
 }
 
+.chat-cliente {
+  font-size: .7rem;
+  color: var(--text2);
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .chat-last {
   font-size: .72rem;
   color: var(--muted);
@@ -386,9 +395,64 @@
 }
 
 .msg-media-document {
-  display: inline-block;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 260px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(127, 127, 127, .18);
   color: inherit;
+  text-decoration: none;
+}
+
+.msg-doc-icone { font-size: 1.4rem; }
+
+.msg-doc-nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   text-decoration: underline;
+}
+
+.msg-media-video {
+  display: block;
+  max-width: 280px;
+  max-height: 280px;
+  border-radius: 8px;
+  background: #000;
+}
+
+/* Figurinha no WhatsApp aparece solta, sem balão. */
+.msg-media-sticker {
+  display: block;
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+}
+
+.msg-left .msg-bubble.msg-bubble-sticker,
+.msg-right .msg-bubble.msg-bubble-sticker {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.msg-legenda {
+  margin-top: 6px;
+  white-space: pre-wrap;
+}
+
+.msg-media-carregando {
+  font-size: .8rem;
+  opacity: .75;
+  padding: 6px 0;
+}
+
+@media (max-width: 640px) {
+  .msg-media-video,
+  .msg-media-image { max-width: 100%; }
 }
 
 .chat-send {

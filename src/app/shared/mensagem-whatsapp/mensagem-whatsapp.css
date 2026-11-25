@@ -1,0 +1,185 @@
+/* Cores do WhatsApp (tema claro, o padrão do app): o balão da empresa chega branco para o
+   cliente, texto #111b21, hora e rodapé #667781, botões em azul #027eb5. */
+:host {
+  display: block;
+  --wa-balao: #ffffff;
+  --wa-texto: #111b21;
+  --wa-suave: #667781;
+  --wa-link: #027eb5;
+  --wa-divisor: #e9edef;
+  --wa-reservado: #f0f2f5;
+}
+
+.wa-msg {
+  max-width: 330px;
+}
+
+.wa-balao {
+  position: relative;
+  background: var(--wa-balao);
+  color: var(--wa-texto);
+  border-radius: 0 8px 8px 8px;
+  padding: 6px 7px 4px 9px;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, .13);
+  font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-size: 14.2px;
+  line-height: 19px;
+  word-break: break-word;
+}
+
+/* Rabinho do balão recebido, no canto superior esquerdo. */
+.wa-balao::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -8px;
+  width: 8px;
+  height: 13px;
+  background: var(--wa-balao);
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.wa-cab-texto {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.wa-midia {
+  display: block;
+  width: calc(100% + 6px);
+  margin: -3px -3px 6px -6px;
+  max-height: 260px;
+  object-fit: cover;
+  border-radius: 6px;
+  background: #000;
+}
+
+.wa-midia-reservada {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 120px;
+  margin: -3px -3px 6px -6px;
+  border-radius: 6px;
+  background: var(--wa-reservado);
+  color: var(--wa-suave);
+  font-size: 13px;
+  text-align: center;
+  padding: 10px;
+}
+
+.wa-doc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -3px -3px 6px -6px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--wa-reservado);
+  color: var(--wa-texto);
+  text-decoration: none;
+}
+
+.wa-doc-icone { font-size: 22px; }
+
+.wa-doc-nome {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wa-corpo {
+  white-space: normal;
+}
+
+.wa-rodape {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--wa-suave);
+}
+
+.wa-meta {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 3px;
+  min-height: 15px;
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--wa-suave);
+}
+
+.wa-botoes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.wa-botao {
+  display: block;
+  background: var(--wa-balao);
+  color: var(--wa-link);
+  border-radius: 8px;
+  padding: 9px 10px;
+  text-align: center;
+  font-family: 'Segoe UI', Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  box-shadow: 0 1px 0.5px rgba(11, 20, 26, .13);
+}
+
+a.wa-botao:hover { filter: brightness(.97); }
+
+/* No chat o balão é o da conversa (azul do sistema ou cinza): só organiza as partes. */
+.wa-msg-chat { max-width: none; }
+
+.wa-msg-chat .wa-balao {
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  padding: 0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.wa-msg-chat .wa-balao::before { display: none; }
+
+.wa-msg-chat .wa-midia,
+.wa-msg-chat .wa-midia-reservada,
+.wa-msg-chat .wa-doc {
+  width: 100%;
+  margin: 0 0 6px;
+}
+
+.wa-msg-chat .wa-midia-reservada,
+.wa-msg-chat .wa-doc {
+  background: rgba(127, 127, 127, .18);
+  color: inherit;
+}
+
+.wa-msg-chat .wa-rodape,
+.wa-msg-chat .wa-meta { color: inherit; opacity: .75; }
+
+.wa-msg-chat .wa-meta:empty { display: none; }
+
+.wa-msg-chat .wa-botoes {
+  margin-top: 8px;
+  border-top: 1px solid rgba(127, 127, 127, .35);
+  padding-top: 4px;
+  gap: 0;
+}
+
+.wa-msg-chat .wa-botao {
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  font-family: inherit;
+  font-weight: 600;
+  padding: 6px;
+}
+
+.wa-msg-chat a.wa-botao { text-decoration: underline; }

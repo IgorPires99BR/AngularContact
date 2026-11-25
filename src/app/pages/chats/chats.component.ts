@@ -10,10 +10,13 @@ import * as signalR from '@microsoft/signalr';
 import { TemplateMessagePipe } from '../../shared/pipes/template-message.pipe';
 import { extrairMensagemErro } from '../../core/utils/erro-api.util';
 import { AssistenteIaBotaoComponent } from '../../shared/assistente-ia/assistente-ia-botao';
+import { BotaoMensagem, CabecalhoMensagem, MensagemWhatsappComponent } from '../../shared/mensagem-whatsapp/mensagem-whatsapp';
 
 interface ChatItem {
   contatoId: string;
   nomeContato: string;
+  // Empresa cliente do contato (NomeCliente do cadastro), só quando difere do nome da pessoa.
+  nomeCliente?: string | null;
   telefone: string;
   ultimaMensagem: string;
   dataUltimaMensagem: string;
@@ -33,15 +36,27 @@ interface Message {
   wamid?: string;
   status?: 'sent' | 'delivered' | 'read' | 'failed';
   midiaId?: string;
-  tipoMidia?: 'image' | 'audio' | 'document';
+  // video também cobre GIF (o WhatsApp manda GIF como mp4); sticker = figurinha.
+  tipoMidia?: 'image' | 'audio' | 'document' | 'video' | 'sticker';
   previewUrl?: string;
   erro?: string;
+  // Só em template enviado: cabeçalho (mídia), rodapé e botões, além do corpo em text.
+  template?: TemplateNoChat | null;
+  cabecalho?: CabecalhoMensagem | null;
+}
+
+interface TemplateNoChat {
+  tipoCabecalho: 'NONE' | 'TEXT' | 'IMAGE' | 'VIDEO' | 'DOCUMENT';
+  textoCabecalho?: string | null;
+  urlMidiaCabecalho?: string | null;
+  rodape?: string | null;
+  botoes: BotaoMensagem[];
 }
 
 @Component({
   selector: 'app-chats',
   standalone: true,
-  imports: [CommonModule, FormsModule, TemplateMessagePipe, AssistenteIaBotaoComponent],
+  imports: [CommonModule, FormsModule, TemplateMessagePipe, AssistenteIaBotaoComponent, MensagemWhatsappComponent],
   templateUrl: './chats.component.html',
   styleUrls: ['./chats.component.css'],
 })
@@ -315,8 +330,41 @@ export class ChatsComponent implements OnInit, OnDestroy, AfterViewChecked {
       ...m,
       from: m.from === 'recebida' ? 'user' : m.from === 'enviada' ? 'bot' : m.from,
       midiaId: m.midiaId,
-      tipoMidia: m.tipoMidia
+      tipoMidia: m.tipoMidia,
+      cabecalho: this.cabecalhoDoTemplate(m.template)
     }));
+  }
+
+  // Calculado uma vez por mensagem: um objeto novo a cada render faria a mídia recarregar sem parar.
+  private cabecalhoDoTemplate(t?: TemplateNoChat | null): CabecalhoMensagem | null {
+    if (!t || t.tipoCabecalho === 'NONE') return null;
+    const url = t.urlMidiaCabecalho || null;
+    return {
+      tipo: t.tipoCabecalho,
+      texto: t.textoCabecalho,
+      url,
+      nomeArquivo: url ? decodeURIComponent(url.split('/').pop()?.split('?')[0] || '') : null,
+      descricao: t.tipoCabecalho === 'IMAGE' ? 'Imagem do cabeçalho' : null,
+    };
+  }
+
+  // "[Imagem]", "[Áudio]", "[image]"...: texto que o sistema grava no lugar da mídia, não é legenda.
+  private ehMarcadorDeMidia(texto?: string | null): boolean {
+    return !texto || /^\[[^\]\n]+\]$/.test(texto.trim());
+  }
+
+  legendaDaMidia(m: Message): string {
+    if (m.tipoMidia === 'document') {
+      const linhas = (m.text || '').split('\n');
+      return linhas.slice(1).join('\n').trim();
+    }
+    return this.ehMarcadorDeMidia(m.text) ? '' : m.text;
+  }
+
+  // Documento recebido guarda o nome do arquivo na primeira linha do texto.
+  nomeDoDocumento(m: Message): string {
+    const primeira = (m.text || '').split('\n')[0]?.trim();
+    return this.ehMarcadorDeMidia(primeira) ? 'Documento' : primeira;
   }
 
   // O endpoint de mídia exige o token JWT (Authorization: Bearer), mas uma tag <img>/<audio>
@@ -536,7 +584,10 @@ export class ChatsComponent implements OnInit, OnDestroy, AfterViewChecked {
   filtered = computed(() => {
     const q = this.search().toLowerCase().trim();
     const lista = q
-      ? this.chats().filter(c => c.nomeContato.toLowerCase().includes(q) || c.telefone.includes(q))
+      ? this.chats().filter(c =>
+          c.nomeContato?.toLowerCase().includes(q) ||
+          c.nomeCliente?.toLowerCase().includes(q) ||
+          c.telefone?.includes(q))
       : this.chats();
 
     // Quem o robô não conseguiu atender sobe pro topo: é a conversa que só anda se uma

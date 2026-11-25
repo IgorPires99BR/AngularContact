@@ -12,3 +12,10 @@
   color: var(--danger);
   word-break: break-word;
 }
+
+/* Envio automatico: o nome em destaque e de quem disparou; SISTEMA fica em segundo plano. */
+.rel-sistema {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: .04em;
+}

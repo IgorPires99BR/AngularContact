@@ -289,7 +289,18 @@
       </app-assistente-ia-botao>
     </div>
     <div class="card-body">
-      <div class="disp-bolha">{{ templatePreview() }}</div>
+      <div class="disp-wa-fundo">
+        <app-mensagem-whatsapp *ngIf="templateAtivo(); else semModelo"
+          [cabecalho]="previaCabecalho()"
+          [corpo]="templatePreview()"
+          [rodape]="previaRodape()"
+          [botoes]="previaBotoes()"
+          [hora]="horaDaPrevia">
+        </app-mensagem-whatsapp>
+        <ng-template #semModelo>
+          <div class="disp-wa-aviso">Escolha um modelo de mensagem para ver como ela fica.</div>
+        </ng-template>
+      </div>
       <div class="ia-explicacao" *ngIf="explicacaoTemplate()">
         🤖 {{ explicacaoTemplate() }}
       </div>
