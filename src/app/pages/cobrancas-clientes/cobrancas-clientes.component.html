@@ -52,6 +52,14 @@
       <div class="stat-label">Recebido</div>
       <div class="stat-value green">{{ resumo().recebido | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</div>
       <div class="cc-hint">{{ resumo().qtdRecebido }} paga(s)</div>
+      <div class="cc-formas" *ngIf="resumo().qtdRecebido">
+        <span class="cc-forma cc-forma-pix" title="Baixa automática: o cliente pagou o Pix">
+          ⚡ Pix: {{ resumo().recebidoPix | currency:'BRL':'symbol':'1.2-2':'pt-BR' }} ({{ resumo().qtdRecebidoPix }})
+        </span>
+        <span class="cc-forma cc-forma-manual" title="Pagamento confirmado na tela por alguém da empresa">
+          ✋ Manual: {{ resumo().recebidoManual | currency:'BRL':'symbol':'1.2-2':'pt-BR' }} ({{ resumo().qtdRecebidoManual }})
+        </span>
+      </div>
     </div>
   </div>
   <div class="stat-card">
@@ -203,7 +211,9 @@
         <option value="">Todas as situações</option>
         <option value="PENDENTE">Em aberto</option>
         <option value="VENCIDA">Vencidas</option>
-        <option value="PAGA">Pagas</option>
+        <option value="PAGA">Pagas (todas)</option>
+        <option value="PAGA_PIX">Pagas via Pix</option>
+        <option value="PAGA_MANUAL">Pagas manualmente</option>
         <option value="CANCELADA">Canceladas</option>
       </select>
     </div>
@@ -240,7 +250,11 @@
             </td>
             <td class="cc-num">{{ cl.cobrancas.length }}</td>
             <td class="cc-num">{{ cl.total | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
-            <td class="cc-num cc-verde">{{ cl.recebido ? (cl.recebido | currency:'BRL':'symbol':'1.2-2':'pt-BR') : '—' }}</td>
+            <td class="cc-num cc-verde">
+              {{ cl.recebido ? (cl.recebido | currency:'BRL':'symbol':'1.2-2':'pt-BR') : '—' }}
+              <div class="cc-sub" *ngIf="cl.recebidoPix">⚡ Pix {{ cl.recebidoPix | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</div>
+              <div class="cc-sub" *ngIf="cl.recebidoManual">✋ Manual {{ cl.recebidoManual | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</div>
+            </td>
             <td class="cc-num">{{ cl.emAberto ? (cl.emAberto | currency:'BRL':'symbol':'1.2-2':'pt-BR') : '—' }}</td>
             <td class="cc-num cc-vermelho">{{ cl.vencido ? (cl.vencido | currency:'BRL':'symbol':'1.2-2':'pt-BR') : '—' }}</td>
           </tr>

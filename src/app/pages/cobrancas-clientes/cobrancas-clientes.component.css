@@ -33,6 +33,23 @@
   margin-top: 3px;
 }
 
+/* Recebido separado pela forma da baixa: Pix (automatica) x confirmada na tela. */
+.cc-formas {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.cc-forma {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cc-forma-pix { color: var(--green); }
+.cc-forma-manual { color: var(--violet); }
+
 .cc-select {
   padding: 6px 10px;
   border-radius: 8px;

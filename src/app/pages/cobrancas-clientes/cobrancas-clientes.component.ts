@@ -53,11 +53,16 @@ interface ClienteComCobrancas {
   cobrancas: CobrancaCliente[];
   total: number;
   recebido: number;
+  recebidoPix: number;
+  recebidoManual: number;
   emAberto: number;
   vencido: number;
 }
 
 type Situacao = 'PENDENTE' | 'VENCIDA' | 'PAGA' | 'CANCELADA';
+// O filtro também separa as pagas pela forma da baixa: Pix (automática, pelo provedor) ou
+// confirmada manualmente na tela.
+type FiltroSituacao = '' | Situacao | 'PAGA_PIX' | 'PAGA_MANUAL';
 
 // Cobrancas que a empresa (ex: Sebrecon) enviou aos clientes DELA via template com
 // GeraCobranca. Nao confundir com /cobrancas, que e a assinatura SaaS da Contact Solution.
@@ -97,7 +102,7 @@ export class CobrancasClientesComponent implements OnInit, OnDestroy {
   periodoAplicado = signal({ inicio: this.dataInicio(), fim: this.dataFim() });
 
   busca = signal('');
-  situacao = signal<'' | Situacao>('');
+  situacao = signal<FiltroSituacao>('');
   expandidos = signal<Set<string>>(new Set());
   confirmandoPagamento = signal<string | null>(null);
   dataPagamento = signal(this.formatarData(new Date()));
@@ -123,7 +128,7 @@ export class CobrancasClientesComponent implements OnInit, OnDestroy {
     const mapa = new Map<string, ClienteComCobrancas>();
 
     for (const c of this.cobrancas()) {
-      if (situacao && this.situacaoDe(c) !== situacao) continue;
+      if (!this.atendeFiltro(c, situacao)) continue;
 
       let cliente = mapa.get(c.contatoId);
       if (!cliente) {
@@ -131,7 +136,7 @@ export class CobrancasClientesComponent implements OnInit, OnDestroy {
           contatoId: c.contatoId,
           nome: c.nomeCliente || c.nomeContato || c.telefone || 'Contato removido',
           subtitulo: [c.nomeCliente && c.nomeContato ? c.nomeContato : '', c.telefone || ''].filter(Boolean).join(' · '),
-          cobrancas: [], total: 0, recebido: 0, emAberto: 0, vencido: 0,
+          cobrancas: [], total: 0, recebido: 0, recebidoPix: 0, recebidoManual: 0, emAberto: 0, vencido: 0,
         };
         mapa.set(c.contatoId, cliente);
       }
@@ -168,19 +173,28 @@ export class CobrancasClientesComponent implements OnInit, OnDestroy {
       return s === 'PAGA' ? 0 : s === 'CANCELADA' ? 2 : 1;
     };
     return this.cobrancas()
-      .filter(c => !situacao || this.situacaoDe(c) === situacao)
+      .filter(c => this.atendeFiltro(c, situacao))
       .filter(c => !termo || [c.nomeCliente, c.nomeContato, c.telefone].some(v => v?.toLowerCase().includes(termo)))
       .sort((a, b) => (ordem(a) - ordem(b)) || b.dataCriacao.localeCompare(a.dataCriacao));
   });
 
   resumo = computed(() => {
-    const r = { qtd: 0, total: 0, recebido: 0, qtdRecebido: 0, emAberto: 0, qtdEmAberto: 0, vencido: 0, qtdVencido: 0 };
+    const r = {
+      qtd: 0, total: 0, recebido: 0, qtdRecebido: 0,
+      recebidoPix: 0, qtdRecebidoPix: 0, recebidoManual: 0, qtdRecebidoManual: 0,
+      emAberto: 0, qtdEmAberto: 0, vencido: 0, qtdVencido: 0,
+    };
     for (const c of this.cobrancas()) {
       const s = this.situacaoDe(c);
       if (s === 'CANCELADA') continue;
       r.qtd++;
       r.total += c.valor;
-      if (s === 'PAGA') { r.recebido += c.valor; r.qtdRecebido++; }
+      if (s === 'PAGA') {
+        const recebido = this.valorRecebido(c);
+        r.recebido += recebido; r.qtdRecebido++;
+        if (c.pagoViaPix) { r.recebidoPix += recebido; r.qtdRecebidoPix++; }
+        else { r.recebidoManual += recebido; r.qtdRecebidoManual++; }
+      }
       if (s === 'PENDENTE') { r.emAberto += c.valor; r.qtdEmAberto++; }
       if (s === 'VENCIDA') { r.vencido += c.valor; r.qtdVencido++; }
     }
@@ -510,11 +524,19 @@ export class CobrancasClientesComponent implements OnInit, OnDestroy {
     return status as Situacao;
   }
 
+  private atendeFiltro(c: CobrancaCliente, filtro: FiltroSituacao): boolean {
+    if (!filtro) return true;
+    const s = this.situacaoDe(c);
+    if (filtro === 'PAGA_PIX') return s === 'PAGA' && !!c.pagoViaPix;
+    if (filtro === 'PAGA_MANUAL') return s === 'PAGA' && !c.pagoViaPix;
+    return s === filtro;
+  }
+
   rotuloSituacao(c: CobrancaCliente): string {
     switch (this.situacaoDe(c)) {
       case 'PENDENTE': return 'Em aberto';
       case 'VENCIDA': return 'Vencida';
-      case 'PAGA': return 'Paga';
+      case 'PAGA': return c.pagoViaPix ? 'Paga via Pix' : 'Paga manualmente';
       case 'CANCELADA': return 'Cancelada';
       default: return c.status;
     }
@@ -522,7 +544,7 @@ export class CobrancasClientesComponent implements OnInit, OnDestroy {
 
   classeSituacao(c: CobrancaCliente): string {
     switch (this.situacaoDe(c)) {
-      case 'PAGA': return 'badge-green';
+      case 'PAGA': return c.pagoViaPix ? 'badge-green' : 'badge-violet';
       case 'PENDENTE': return 'badge-blue';
       case 'VENCIDA': return 'badge-danger';
       default: return 'badge-muted';
@@ -542,9 +564,20 @@ export class CobrancasClientesComponent implements OnInit, OnDestroy {
     const s = this.situacaoDe(c);
     if (s === 'CANCELADA') return;
     cliente.total += c.valor;
-    if (s === 'PAGA') cliente.recebido += c.valor;
+    if (s === 'PAGA') {
+      const recebido = this.valorRecebido(c);
+      cliente.recebido += recebido;
+      if (c.pagoViaPix) cliente.recebidoPix += recebido;
+      else cliente.recebidoManual += recebido;
+    }
     if (s === 'PENDENTE') cliente.emAberto += c.valor;
     if (s === 'VENCIDA') cliente.vencido += c.valor;
+  }
+
+  // Pix conta o que o provedor confirmou (com multa e juros do dia); a baixa manual não informa
+  // valor, então fica o valor original da cobrança.
+  private valorRecebido(c: CobrancaCliente): number {
+    return c.pagoViaPix ? (c.valorPago ?? c.valorCobrado ?? c.valor) : c.valor;
   }
 
   // yyyy-MM-dd no fuso local -- toISOString() jogaria pro dia seguinte a noite (UTC-3).
