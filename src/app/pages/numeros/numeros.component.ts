@@ -1,12 +1,12 @@
-import { Component, signal, inject, OnInit, OnDestroy, computed } from '@angular/core';
+import { Component, signal, inject, OnInit, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../core/services/auth';
 import { environment } from '../../../environments/environment';
 import { extrairMensagemErro } from '../../core/utils/erro-api.util';
+import { EmbeddedSignupService, ResultadoEmbeddedSignup } from '../../core/services/embedded-signup';
 
-declare var FB: any;
 
 interface Numero {
   id: string;
@@ -70,9 +70,10 @@ const SEGMENTOS: { valor: string; rotulo: string }[] = [
   templateUrl: './numeros.component.html',
   styleUrls: ['../shared-crud.css', './numeros.component.css'],
 })
-export class NumerosComponent implements OnInit, OnDestroy {
+export class NumerosComponent implements OnInit {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
+  private embeddedSignup = inject(EmbeddedSignupService);
 
   private readonly API_URL = `${environment.apiUrl}/numero`;
 
@@ -117,32 +118,8 @@ export class NumerosComponent implements OnInit, OnDestroy {
     n.statusMeta?.toUpperCase() === 'BLOCKED'
   ).length);
 
-  // Preenchidos pelo evento "message" que a Meta dispara no meio do fluxo de Embedded
-  // Signup (WA_EMBEDDED_SIGNUP), separado do callback de FB.login que só devolve o "code".
-  // Sem isso, o backend nunca sabe qual phone_number_id/waba_id a Meta atribuiu ao
-  // número recem-conectado.
-  private phoneNumberIdSignup: string | null = null;
-  private wabaIdSignup: string | null = null;
-  private embeddedSignupListener = (event: MessageEvent) => {
-    if (event.origin !== 'https://www.facebook.com') return;
-    try {
-      const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
-      if (data?.type === 'WA_EMBEDDED_SIGNUP' && data?.event === 'FINISH') {
-        this.phoneNumberIdSignup = data?.data?.phone_number_id ?? null;
-        this.wabaIdSignup = data?.data?.waba_id ?? null;
-      }
-    } catch {
-      // Mensagens de outra origem/formato que não interessam a este fluxo são ignoradas.
-    }
-  };
-
   ngOnInit() {
     this.carregarDadosIniciais();
-    window.addEventListener('message', this.embeddedSignupListener);
-  }
-
-  ngOnDestroy() {
-    window.removeEventListener('message', this.embeddedSignupListener);
   }
 
   carregarDadosIniciais() {
@@ -211,77 +188,58 @@ export class NumerosComponent implements OnInit, OnDestroy {
   embeddedSignupCarregando = signal(false);
   coexistenciaAtivandoId = signal<string | null>(null);
 
-  iniciarEmbeddedSignup() {
+  async iniciarEmbeddedSignup() {
     const f = this.form();
+    const uid = this.userId();
+    const eid = this.empresaId();
 
     if (!f.telefone || !f.nomeVerificado) {
       this.response.set('❌ Preencha o telefone e o nome comercial antes de conectar via Embedded Signup.');
       return;
     }
-
-    if (typeof FB === 'undefined') {
-      this.response.set('❌ SDK da Meta não carregado. Verifique o appId em index.html (ver docs/deploy-embedded-signup-coex.md).');
-      return;
-    }
-
-    FB.login((response: any) => {
-      // No fluxo de Embedded Signup a Meta retorna um "code" de autorização em authResponse.code
-      // (exige response_type: 'code' + override_default_response_type: true nas extras do login)
-      const code = response?.authResponse?.code;
-
-      if (code) {
-        this.concluirEmbeddedSignup(code);
-      } else {
-        this.response.set('❌ Fluxo de Onboarding cancelado pelo usuário ou sem "code" retornado pela Meta.');
-      }
-    }, {
-      scope: 'whatsapp_business_management,whatsapp_business_messaging',
-      response_type: 'code',
-      override_default_response_type: true,
-      extras: {
-        feature: 'whatsapp_embedded_signup',
-        // Configuracao de login criada em developers.facebook.com > WhatsApp > Configurador
-        // de cadastro incorporado > "Contact cadastro". Sem isso o popup nao abre o fluxo
-        // certo de selecao de WABA/numero.
-        config_id: '2444573049378034'
-      }
-    });
-  }
-
-  concluirEmbeddedSignup(code: string) {
-    const f = this.form();
-    const uid = this.userId();
-    const eid = this.empresaId();
-
     if (!uid || !eid) {
       this.response.set('❌ Usuário ou empresa não identificados para concluir o Embedded Signup.');
       return;
     }
 
-    if (!this.phoneNumberIdSignup) {
-      this.response.set('❌ A Meta não retornou o identificador do número (phone_number_id) via Embedded Signup. Tente novamente.');
+    this.response.set('⏳ Siga as etapas na janela da Meta...');
+
+    // Popup, evento WA_EMBEDDED_SIGNUP e espera ficam no serviço, compartilhado com Empresas.
+    let signup: ResultadoEmbeddedSignup;
+    try {
+      signup = await this.embeddedSignup.conectar();
+    } catch (e: any) {
+      this.response.set('❌ ' + (e?.message || 'Conexão com a Meta não concluída.'));
+      return;
+    }
+
+    const pin = this.embeddedSignup.pedirPin();
+    if (pin === null) {
+      this.response.set('❌ Conexão interrompida: o PIN é necessário para registrar o número. Tente de novo.');
       return;
     }
 
     const payload = {
       usuarioId: uid,
       idEmpresa: eid,
-      code,
+      code: signup.code,
       numeroTelefone: f.telefone,
       nomeEmpresa: f.nomeVerificado,
-      phoneNumberId: this.phoneNumberIdSignup,
-      wabaId: this.wabaIdSignup
+      phoneNumberId: signup.phoneNumberId,
+      wabaId: signup.wabaId,
+      pin
     };
 
     this.embeddedSignupCarregando.set(true);
     this.response.set('⏳ Trocando código de autorização e vinculando número via Embedded Signup...');
 
-    this.http.post(`${this.API_URL}/embedded-signup`, payload).subscribe({
-      next: () => {
-        this.response.set('✅ Número conectado via Embedded Signup com sucesso!');
+    this.http.post<any>(`${this.API_URL}/embedded-signup`, payload).subscribe({
+      next: (res) => {
+        this.response.set(res?.numeroRegistrado === false
+          ? '⚠️ Número vinculado, mas a Meta não o registrou: ' + (res?.erroRegistro || 'registro recusado.')
+            + ' Exclua o número daqui e conecte de novo usando o PIN correto.'
+          : '✅ Número conectado e registrado na Meta!');
         this.embeddedSignupCarregando.set(false);
-        this.phoneNumberIdSignup = null;
-        this.wabaIdSignup = null;
         this.limparForm();
         this.buscar();
       },

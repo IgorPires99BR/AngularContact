@@ -183,11 +183,17 @@
         <div class="conexao-atual" [class.propria]="e.tipoConexao === 'CONTA_PROPRIA'">
           <strong>{{ rotuloConexao(e) }}</strong>
           <span>{{ ajudaConexao(e) }}</span>
-          @if (ehAdminDaPlataforma()) {
+          @if (podeConectarWhatsApp()) {
             <button class="btn btn-outline btn-xs" (click)="conectarMeta(e)" [disabled]="conectandoMeta() === e.id"
                     title="Conectar esta empresa à própria conta Meta (WABA e número próprios, via Embedded Signup)">
               {{ conectandoMeta() === e.id ? '⏳ Conectando...' : (e.tipoConexao === 'CONTA_PROPRIA' ? '📱 Reconectar ao WhatsApp' : '📱 Conectar ao WhatsApp') }}
             </button>
+            @if (registroPendente() === e.id) {
+              <button class="btn btn-outline btn-xs" (click)="registrarNumero(e)" [disabled]="conectandoMeta() === e.id"
+                      title="Tentar de novo o registro do número na Meta, com o PIN de verificação em duas etapas">
+                🔁 Registrar número
+              </button>
+            }
           }
         </div>
       }
@@ -597,10 +603,18 @@
               {{ empresaComUsuariosAbertos() === e.id ? '👥 Fechar' : '👥 Usuários' }}
             </button>
             <button class="btn btn-ghost btn-xs" (click)="prepararAcesso(e)" title="Criar o acesso do dono desta empresa">🔑 Acesso</button>
+          }
+          @if (podeConectarWhatsApp()) {
             <button class="btn btn-ghost btn-xs" (click)="conectarMeta(e)" [disabled]="conectandoMeta() === e.id"
                     title="Conectar esta empresa à própria conta Meta (WABA e número próprios, via Embedded Signup)">
-              {{ conectandoMeta() === e.id ? '⏳ Conectando...' : '📱 Conectar ao WhatsApp' }}
+              {{ conectandoMeta() === e.id ? '⏳ Conectando...' : (e.tipoConexao === 'CONTA_PROPRIA' ? '📱 Reconectar ao WhatsApp' : '📱 Conectar ao WhatsApp') }}
             </button>
+            @if (registroPendente() === e.id) {
+              <button class="btn btn-ghost btn-xs" (click)="registrarNumero(e)" [disabled]="conectandoMeta() === e.id"
+                      title="Tentar de novo o registro do número na Meta, com o PIN de verificação em duas etapas">
+                🔁 Registrar número
+              </button>
+            }
           }
           <button class="btn btn-ghost btn-xs" (click)="prepararEdicao(e)">Editar</button>
           <button class="btn btn-danger btn-xs" (click)="excluir(e.id)">🗑</button>

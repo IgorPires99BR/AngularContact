@@ -1,4 +1,4 @@
-import { Component, signal, inject, OnInit, OnDestroy, computed } from '@angular/core';
+import { Component, signal, inject, OnInit, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
@@ -7,8 +7,8 @@ import { AuthService } from '../../core/services/auth';
 import { isEmailValido } from '../../shared/utils/validators';
 import { extrairMensagemErro } from '../../core/utils/erro-api.util';
 import { UsuariosDaEmpresaComponent } from '../usuarios/usuarios-da-empresa.component';
+import { EmbeddedSignupService, ResultadoEmbeddedSignup } from '../../core/services/embedded-signup';
 
-declare var FB: any;
 
 interface Empresa {
   id: string;
@@ -59,9 +59,10 @@ interface DadosBancarios {
   templateUrl: './empresas.component.html',
   styleUrls: ['../shared-crud.css', './empresas.component.css'],
 })
-export class EmpresasComponent implements OnInit, OnDestroy {
+export class EmpresasComponent implements OnInit {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
+  private embeddedSignup = inject(EmbeddedSignupService);
   private readonly BASE_URL = `${environment.apiUrl}/v2/empresa`;
 
   // Cadastro rapido: cria empresa + usuario admin + senha + e-mail de acesso de uma vez.
@@ -176,7 +177,6 @@ export class EmpresasComponent implements OnInit, OnDestroy {
   ngOnInit() {
     this.lerRetornoMercadoPago();
     this.obterEmpresas();
-    window.addEventListener('message', this.embeddedSignupListener);
   }
 
   // Volta do OAuth do Mercado Pago: a API redireciona para cá com ?mercadopago=conectado&empresa=
@@ -214,83 +214,83 @@ export class EmpresasComponent implements OnInit, OnDestroy {
     }
   }
 
-  ngOnDestroy() {
-    window.removeEventListener('message', this.embeddedSignupListener);
-  }
-
-  // --- Embedded Signup a nivel de Empresa: da pra ela sua propria conta Meta (WabaId,
-  // PhoneNumberId, AccessToken proprios), em vez de compartilhar o numero da Contact
-  // Solution. Mesmo mecanismo do fluxo de Numero (ver numeros.component.ts), so que o
-  // resultado e gravado na Empresa em vez de criar um Numero novo.
-  private phoneNumberIdSignup: string | null = null;
-  private wabaIdSignup: string | null = null;
+  // --- "Conectar ao WhatsApp" (Embedded Signup a nivel de Empresa): da a ela WABA, numero e
+  // token proprios, em vez de compartilhar o numero da Contact Solution. Usado pela conta de
+  // plataforma e pelo admin do cliente, que conecta o proprio numero depois de pagar o plano.
+  // A parte da Meta (popup, evento, espera) fica no EmbeddedSignupService, compartilhada com Numeros.
   conectandoMeta = signal<string | null>(null);
+  // Empresa conectada cujo numero a Meta ainda nao registrou (PIN recusado, por exemplo).
+  registroPendente = signal<string | null>(null);
 
-  private embeddedSignupListener = (event: MessageEvent) => {
-    if (event.origin !== 'https://www.facebook.com') return;
+  podeConectarWhatsApp = computed(() => this.ehAdminDaPlataforma() || this.authService.ehAdminSignal());
+
+  async conectarMeta(empresa: Empresa) {
+    this.response.set('⏳ Siga as etapas na janela da Meta...');
+
+    let signup: ResultadoEmbeddedSignup;
     try {
-      const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
-      if (data?.type === 'WA_EMBEDDED_SIGNUP' && data?.event === 'FINISH') {
-        this.phoneNumberIdSignup = data?.data?.phone_number_id ?? null;
-        this.wabaIdSignup = data?.data?.waba_id ?? null;
-      }
-    } catch {
-      // Mensagens de outra origem/formato que não interessam a este fluxo são ignoradas.
-    }
-  };
-
-  conectarMeta(empresa: Empresa) {
-    if (typeof FB === 'undefined') {
-      this.response.set('❌ SDK da Meta não carregado.');
+      signup = await this.embeddedSignup.conectar();
+    } catch (e: any) {
+      this.response.set('❌ ' + (e?.message || 'Conexão com a Meta não concluída.'));
       return;
     }
 
-    this.phoneNumberIdSignup = null;
-    this.wabaIdSignup = null;
-
-    FB.login((resposta: any) => {
-      const code = resposta?.authResponse?.code;
-      if (code) {
-        this.concluirConexaoMeta(empresa.id, code);
-      } else {
-        this.response.set('❌ Conexão com a Meta cancelada ou sem código de autorização retornado.');
-      }
-    }, {
-      scope: 'whatsapp_business_management,whatsapp_business_messaging',
-      response_type: 'code',
-      override_default_response_type: true,
-      extras: {
-        feature: 'whatsapp_embedded_signup',
-        config_id: '2444573049378034'
-      }
-    });
-  }
-
-  private concluirConexaoMeta(empresaId: string, code: string) {
-    if (!this.phoneNumberIdSignup) {
-      this.response.set('❌ A Meta não retornou o identificador do número (phone_number_id). Tente novamente.');
+    const pin = this.embeddedSignup.pedirPin();
+    if (pin === null) {
+      this.response.set('❌ Conexão interrompida: o PIN é necessário para registrar o número. Clique em "Conectar ao WhatsApp" de novo.');
       return;
     }
 
-    this.conectandoMeta.set(empresaId);
+    this.conectandoMeta.set(empresa.id);
     this.response.set('⏳ Conectando a empresa à conta Meta dela...');
 
     const payload = {
-      empresaId,
-      code,
-      phoneNumberId: this.phoneNumberIdSignup,
-      wabaId: this.wabaIdSignup
+      empresaId: empresa.id,
+      code: signup.code,
+      phoneNumberId: signup.phoneNumberId,
+      wabaId: signup.wabaId,
+      pin
     };
 
     this.http.post<any>(`${this.BASE_URL}/conectar-meta`, payload).subscribe({
-      next: () => {
+      next: (res) => {
         this.conectandoMeta.set(null);
-        this.response.set('✅ Empresa conectada à própria conta Meta! Disparos dela agora saem pelo número próprio.');
+        if (res?.numeroRegistrado === false) {
+          this.registroPendente.set(empresa.id);
+          this.response.set('⚠️ Conta Meta conectada, mas o número ainda não foi registrado: '
+            + (res?.erroRegistro || 'a Meta recusou o registro.')
+            + ' Use "Registrar número" com o PIN correto.');
+        } else {
+          this.registroPendente.set(null);
+          this.response.set('✅ WhatsApp conectado! Último passo: cadastre a forma de pagamento das mensagens no '
+            + 'Gerenciador do WhatsApp da Meta (business.facebook.com/wa/manage). Sem ela, a Meta não deixa iniciar conversas.');
+        }
         this.obterEmpresas();
       },
       error: (err) => {
         this.conectandoMeta.set(null);
         this.response.set('❌ ' + extrairMensagemErro(err, 'Erro ao conectar a empresa à Meta.'));
+      }
+    });
+  }
+
+  registrarNumero(empresa: Empresa) {
+    const pin = this.embeddedSignup.pedirPin();
+    if (pin === null) return;
+
+    this.conectandoMeta.set(empresa.id);
+    this.response.set('⏳ Registrando o número na Meta...');
+
+    this.http.post<any>(`${this.BASE_URL}/${empresa.id}/registrar-numero`, { pin }).subscribe({
+      next: () => {
+        this.conectandoMeta.set(null);
+        this.registroPendente.set(null);
+        this.response.set('✅ Número registrado! Falta só cadastrar a forma de pagamento das mensagens no '
+          + 'Gerenciador do WhatsApp da Meta (business.facebook.com/wa/manage).');
+      },
+      error: (err) => {
+        this.conectandoMeta.set(null);
+        this.response.set('❌ ' + extrairMensagemErro(err, 'A Meta não registrou o número.'));
       }
     });
   }
