@@ -7,16 +7,16 @@
 .login-page {
   --cs-blue: #3D6EE8;
   --cs-blue-dark: #2952c4;
-  --cs-cyan: #00e5ff;
-  --cs-cyan-dark: #0a1128;
-  --cs-green: #00E676;
-  --bg: rgba(18, 28, 58, 0.55);
-  --bg2: #0a1128;
+  --cs-cyan: #FFD23F;
+  --cs-cyan-dark: #0A0A0A;
+  --cs-green: #8FB2FF;
+  --bg: rgba(16, 16, 16, 0.88);
+  --bg2: #000000;
   --text: #ffffff;
   --text2: #cbd5e1;
   --muted: #94a3b8;
   --muted2: #64748b;
-  --border: rgba(148, 163, 184, 0.25);
+  --border: rgba(255, 255, 255, 0.12);
   --danger: #EF4444;
   --danger-bg: rgba(239, 68, 68, 0.12);
   --danger-border: rgba(239, 68, 68, 0.28);
@@ -38,9 +38,9 @@
   min-height: 100vh;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   background:
-    radial-gradient(circle at 15% 20%, rgba(37, 99, 235, .25), transparent 45%),
-    radial-gradient(circle at 85% 80%, rgba(15, 23, 42, .6), transparent 50%),
-    linear-gradient(160deg, #0a1128 0%, #0f1a3c 45%, #0a1128 100%);
+    radial-gradient(circle at 15% 20%, rgba(76, 130, 255, .10), transparent 45%),
+    radial-gradient(circle at 85% 85%, rgba(255, 210, 63, .05), transparent 50%),
+    #000000;
 }
 
 /* ============================================================
@@ -76,7 +76,7 @@
     width: 420px;
     height: 420px;
     border-radius: 50%;
-    background: radial-gradient(circle, rgba(0, 168, 118, 0.16) 0%, transparent 65%);
+    background: radial-gradient(circle, rgba(255, 210, 63, 0.05) 0%, transparent 65%);
     pointer-events: none;
   }
 
@@ -112,7 +112,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 28px rgba(79, 168, 255, 0.35);
+  box-shadow: 0 0 28px rgba(76, 130, 255, 0.30);
 }
 
 .brand-info {
@@ -317,7 +317,7 @@
   padding: 0 16px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(255, 255, 255, 0.05);
   color: var(--text);
   font-size: 0.92rem;
   outline: none;
@@ -334,7 +334,7 @@
 
   .cs-input:focus {
     border-color: var(--cs-cyan);
-    box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.18);
+    box-shadow: 0 0 0 3px rgba(255, 210, 63, 0.18);
   }
 
   .cs-input:disabled {
@@ -398,7 +398,7 @@
 
   .pw-toggle:hover {
     color: var(--cs-cyan);
-    background: rgba(0, 229, 255, 0.08);
+    background: rgba(255, 210, 63, 0.08);
   }
 
 /* Linha com "Lembrar-me" + link "esqueci minha senha" */
@@ -478,7 +478,7 @@
 .btn-primary {
   background: var(--cs-cyan);
   color: var(--cs-cyan-dark);
-  box-shadow: 0 8px 20px -6px rgba(0, 229, 255, 0.4);
+  box-shadow: 0 8px 22px -6px rgba(255, 210, 63, 0.45);
 }
 
   .btn-primary:hover:not(:disabled) {
@@ -538,7 +538,7 @@
     align-items: center;
     gap: 12px;
     padding: 20px 24px;
-    background: linear-gradient(135deg, #0a1628, #0d2347);
+    background: #0A0A0A;
   }
 
     .mobile-brand-bar .brand-logo {

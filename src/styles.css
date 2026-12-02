@@ -3,22 +3,22 @@
    Importe no angular.json em "styles": ["src/styles/styles.css"]
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
 
 :root {
   /* Backgrounds */
-  --bg-deep: #0D1B2E;
-  --bg-mid: #1A2744;
-  --bg-card: #131E32;
-  --bg-card2: #192540;
-  --bg-card3: #1E2D4E;
+  --bg-deep: #000000;
+  --bg-mid: #090909;
+  --bg-card: #101010;
+  --bg-card2: #171717;
+  --bg-card3: #1F1F1F;
   --bg-input: rgba(255, 255, 255, 0.05);
   /* Brand */
-  --blue: #3D6EE8;
-  --blue2: #4B7BFF;
-  --blue3: #6B95FF;
-  --blue-glow: rgba(61, 110, 232, 0.35);
-  --blue-light: rgba(61, 110, 232, 0.12);
+  --blue: #2F6BFF;
+  --blue2: #4C82FF;
+  --blue3: #8FB2FF;
+  --blue-glow: rgba(76, 130, 255, 0.30);
+  --blue-light: rgba(76, 130, 255, 0.12);
   /* Status */
   --green: #22C55E;
   --green-light: rgba(34, 197, 94, 0.12);
@@ -30,13 +30,13 @@
   --violet: #8B5CF6;
   --violet-light: rgba(139, 92, 246, 0.14);
   /* Text */
-  --text: #EDF2FF;
-  --text2: #A8B8D8;
-  --muted: #6B7FA3;
-  --muted2: #4A5D7A;
+  --text: #FAFAFA;
+  --text2: #BDBDBD;
+  --muted: #828282;
+  --muted2: #575757;
   /* Lines */
-  --border: rgba(255, 255, 255, 0.07);
-  --border2: rgba(61, 110, 232, 0.28);
+  --border: rgba(255, 255, 255, 0.09);
+  --border2: rgba(76, 130, 255, 0.45);
   /* Layout */
   --sidebar-w: 248px;
   --topbar-h: 64px;
@@ -44,6 +44,23 @@
   --r-sm: 8px;
   --r-md: 10px;
   --r-lg: 14px;
+  /* Tokens de botões, navegação e fundo do shell (identidade preto + amarelo). */
+  --accent: #FFD23F;
+  --accent-ink: #0A0A0A;
+  --accent-light: rgba(255, 210, 63, 0.12);
+  --btn-pri-bg: #FFD23F;
+  --btn-pri-ink: #0A0A0A;
+  --btn-pri-glow: rgba(255, 210, 63, .22);
+  --btn-pri-glow-hover: rgba(255, 210, 63, .45);
+  --focus-ring: rgba(255, 210, 63, .18);
+  --focus-bg: rgba(255, 210, 63, .04);
+  --sb-bg: #070707;
+  --tb-bg: rgba(7, 7, 7, .92);
+  --nav-ativo-bg: rgba(255, 210, 63, .10);
+  --nav-ativo-ink: #FFD23F;
+  --nav-ativo-barra: #FFD23F;
+  --halo-1: transparent;
+  --halo-2: transparent;
 }
 
 *, *::before, *::after {
@@ -422,13 +439,13 @@ a {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--blue), var(--blue2));
-  color: #fff;
-  box-shadow: 0 2px 12px var(--blue-glow);
+  background: var(--btn-pri-bg);
+  color: var(--btn-pri-ink);
+  box-shadow: 0 2px 12px var(--btn-pri-glow);
 }
 
   .btn-primary:hover {
-    box-shadow: 0 4px 22px rgba(61, 110, 232, .55);
+    box-shadow: 0 4px 22px var(--btn-pri-glow-hover);
     transform: translateY(-1px);
   }
 
@@ -564,8 +581,8 @@ a {
 
     .fg input:focus, .fg select:focus, .fg textarea:focus {
       border-color: var(--blue2);
-      box-shadow: 0 0 0 3px rgba(61, 110, 232, .15);
-      background: rgba(61, 110, 232, .06);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+      background: var(--focus-bg);
     }
 
     .fg input::placeholder, .fg textarea::placeholder {
@@ -830,4 +847,115 @@ a {
   .hide-md {
     display: inline;
   }
+}
+
+/* ============================================================
+   IDENTIDADE PRETO + AMARELO
+   Botão principal amarelo com texto preto; azul nos secundários,
+   links e badges.
+   ============================================================ */
+.fg input:focus, .fg select:focus, .fg textarea:focus { border-color: var(--accent); }
+.btn-outline { color: var(--blue3); border-color: var(--border2); }
+.btn-outline:hover { background: var(--blue); color: #fff; border-color: var(--blue); }
+.btn-primary:hover { background: #FFDC5E; }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card-title, .ph-title { letter-spacing: -.01em; }
+.kpi::after { background: linear-gradient(90deg, transparent, var(--accent), transparent); }
+.tab.active { box-shadow: inset 0 -2px 0 var(--accent); }
+.tbl th { background: rgba(255, 255, 255, .025); }
+::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, .14); }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+.fg select option { background: var(--bg-card2); }
+.kpi.green::after { background: linear-gradient(90deg, transparent, var(--green), transparent); }
+.kpi.warn::after { background: linear-gradient(90deg, transparent, var(--warn), transparent); }
+.kpi.danger::after { background: linear-gradient(90deg, transparent, var(--danger), transparent); }
+
+/* ============================================================
+   AVISOS (sucesso, erro, atenção, processando)
+   O AvisosVisuaisService marca cada .payload-display com o tipo
+   pelo emoji do começo do texto.
+   ============================================================ */
+.payload-display.aviso {
+  --aviso-cor: var(--blue2);
+  --aviso-fundo: var(--blue-light);
+  position: relative;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: .9rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--text);
+  background: var(--aviso-fundo);
+  border: 1px solid color-mix(in srgb, var(--aviso-cor) 45%, transparent);
+  border-left: 5px solid var(--aviso-cor);
+  border-radius: 12px;
+  padding: 14px 18px 14px 18px;
+  max-height: none;
+  overflow: visible;
+  box-shadow: 0 10px 30px -18px var(--aviso-cor);
+}
+.payload-display.aviso::before {
+  content: attr(data-aviso-titulo);
+  display: block;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--aviso-cor);
+  margin-bottom: 4px;
+}
+.payload-display.aviso:empty { display: none; }
+
+.payload-display.aviso-sucesso {
+  --aviso-cor: var(--green);
+  --aviso-fundo: color-mix(in srgb, var(--green) 13%, var(--bg-card));
+  font-size: .95rem;
+  font-weight: 600;
+}
+.payload-display.aviso-erro {
+  --aviso-cor: var(--danger);
+  --aviso-fundo: color-mix(in srgb, var(--danger) 13%, var(--bg-card));
+}
+.payload-display.aviso-alerta {
+  --aviso-cor: var(--warn);
+  --aviso-fundo: color-mix(in srgb, var(--warn) 12%, var(--bg-card));
+}
+.payload-display.aviso-carregando {
+  --aviso-cor: var(--blue2);
+  --aviso-fundo: color-mix(in srgb, var(--blue2) 10%, var(--bg-card));
+  color: var(--text2);
+}
+.payload-display.aviso-carregando::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--aviso-cor), transparent);
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: avisoCarregando 1.1s linear infinite;
+  border-radius: 0 0 12px 12px;
+}
+.payload-display.aviso-info {
+  --aviso-cor: var(--blue2);
+  --aviso-fundo: color-mix(in srgb, var(--blue2) 10%, var(--bg-card));
+}
+
+.payload-display.aviso-novo { animation: avisoEntra .45s cubic-bezier(.2, .9, .3, 1.2); }
+.payload-display.aviso-sucesso.aviso-novo,
+.payload-display.aviso-erro.aviso-novo { animation: avisoEntra .45s cubic-bezier(.2, .9, .3, 1.2), avisoPulso 1.6s ease-out .45s; }
+
+@keyframes avisoEntra {
+  from { opacity: 0; transform: translateY(8px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes avisoPulso {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--aviso-cor) 55%, transparent); }
+  100% { box-shadow: 0 0 0 14px transparent; }
+}
+@keyframes avisoCarregando {
+  from { background-position: -50% 0; }
+  to { background-position: 150% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .payload-display.aviso-novo, .payload-display.aviso-carregando::after { animation: none !important; }
 }
