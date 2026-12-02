@@ -149,6 +149,11 @@
         <label>Nome Comercial Verificado (Verified Name)</label>
         <input type="text" placeholder="Ex: My Business Name" maxlength="100" [ngModel]="form().nomeVerificado" (ngModelChange)="update('nomeVerificado', $event)">
       </div>
+      <div class="fg">
+        <label>PIN de verificação em duas etapas (6 dígitos) — só para "Conectar via Embedded Signup"</label>
+        <input #pinInput type="text" inputmode="numeric" autocomplete="off" placeholder="Ex: 482915 (anote: a Meta pede de novo para trocar o nome exibido)"
+               [ngModel]="form().pin" (input)="updateSomenteNumeros('pin', pinInput, 6)">
+      </div>
 
       <div class="btn-grp">
         <button class="btn btn-primary" (click)="incluir()">🚀 Enviar para Meta e Cadastrar</button>

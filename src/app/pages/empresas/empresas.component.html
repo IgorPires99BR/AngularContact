@@ -1,3 +1,29 @@
+<ng-template #painelConexaoTpl let-e>
+  <div class="usuarios-da-linha painel-conexao">
+    @if (painelConexao()?.modo === 'conectar') {
+      <strong>📱 Conectar ao WhatsApp</strong>
+      <p>Defina o PIN de 6 dígitos da verificação em duas etapas do número. A Meta exige esse PIN para
+        registrar o número. Se ele já tinha um PIN, use o mesmo. Anote: ele é pedido de novo para trocar
+        o nome exibido. Depois, clique em "Abrir janela da Meta" e siga as etapas até "Concluir".</p>
+    } @else {
+      <strong>🔁 Registrar o número na Meta</strong>
+      <p>Informe o PIN de 6 dígitos da verificação em duas etapas do número conectado.</p>
+    }
+    <div class="painel-conexao-linha">
+      <div class="fg">
+        <label>PIN (6 dígitos)</label>
+        <input #pinInput type="text" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="Ex: 482915"
+               [value]="pinConexao()" (input)="atualizarPinConexao(pinInput)"
+               (keydown.enter)="pinConexaoValido() && confirmarPainelConexao(e)">
+      </div>
+      <button class="btn btn-primary btn-xs" [disabled]="!pinConexaoValido() || conectandoMeta() === e.id" (click)="confirmarPainelConexao(e)">
+        {{ painelConexao()?.modo === 'conectar' ? 'Abrir janela da Meta' : 'Registrar número' }}
+      </button>
+      <button class="btn btn-ghost btn-xs" (click)="fecharPainelConexao()">Cancelar</button>
+    </div>
+  </div>
+</ng-template>
+
 <div class="ph">
   <div>
     <h1 class="ph-title">Empresas</h1>
@@ -184,18 +210,21 @@
           <strong>{{ rotuloConexao(e) }}</strong>
           <span>{{ ajudaConexao(e) }}</span>
           @if (podeConectarWhatsApp()) {
-            <button class="btn btn-outline btn-xs" (click)="conectarMeta(e)" [disabled]="conectandoMeta() === e.id"
+            <button class="btn btn-outline btn-xs" (click)="abrirPainelConexao(e, 'conectar')" [disabled]="conectandoMeta() === e.id"
                     title="Conectar esta empresa à própria conta Meta (WABA e número próprios, via Embedded Signup)">
               {{ conectandoMeta() === e.id ? '⏳ Conectando...' : (e.tipoConexao === 'CONTA_PROPRIA' ? '📱 Reconectar ao WhatsApp' : '📱 Conectar ao WhatsApp') }}
             </button>
             @if (registroPendente() === e.id) {
-              <button class="btn btn-outline btn-xs" (click)="registrarNumero(e)" [disabled]="conectandoMeta() === e.id"
+              <button class="btn btn-outline btn-xs" (click)="abrirPainelConexao(e, 'registrar')" [disabled]="conectandoMeta() === e.id"
                       title="Tentar de novo o registro do número na Meta, com o PIN de verificação em duas etapas">
                 🔁 Registrar número
               </button>
             }
           }
         </div>
+        @if (painelConexao()?.empresaId === e.id) {
+          <ng-container *ngTemplateOutlet="painelConexaoTpl; context: { $implicit: e }" />
+        }
       }
 
       <div class="fg-row">
@@ -605,12 +634,12 @@
             <button class="btn btn-ghost btn-xs" (click)="prepararAcesso(e)" title="Criar o acesso do dono desta empresa">🔑 Acesso</button>
           }
           @if (podeConectarWhatsApp()) {
-            <button class="btn btn-ghost btn-xs" (click)="conectarMeta(e)" [disabled]="conectandoMeta() === e.id"
+            <button class="btn btn-ghost btn-xs" (click)="abrirPainelConexao(e, 'conectar')" [disabled]="conectandoMeta() === e.id"
                     title="Conectar esta empresa à própria conta Meta (WABA e número próprios, via Embedded Signup)">
               {{ conectandoMeta() === e.id ? '⏳ Conectando...' : (e.tipoConexao === 'CONTA_PROPRIA' ? '📱 Reconectar ao WhatsApp' : '📱 Conectar ao WhatsApp') }}
             </button>
             @if (registroPendente() === e.id) {
-              <button class="btn btn-ghost btn-xs" (click)="registrarNumero(e)" [disabled]="conectandoMeta() === e.id"
+              <button class="btn btn-ghost btn-xs" (click)="abrirPainelConexao(e, 'registrar')" [disabled]="conectandoMeta() === e.id"
                       title="Tentar de novo o registro do número na Meta, com o PIN de verificação em duas etapas">
                 🔁 Registrar número
               </button>
@@ -620,6 +649,10 @@
           <button class="btn btn-danger btn-xs" (click)="excluir(e.id)">🗑</button>
         </div>
       </div>
+
+      @if (painelConexao()?.empresaId === e.id && empresaEmEdicao()?.id !== e.id) {
+        <ng-container *ngTemplateOutlet="painelConexaoTpl; context: { $implicit: e }" />
+      }
 
       @if (empresaComUsuariosAbertos() === e.id) {
         <div class="usuarios-da-linha">

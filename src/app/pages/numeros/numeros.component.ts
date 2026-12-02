@@ -5,7 +5,7 @@ import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../core/services/auth';
 import { environment } from '../../../environments/environment';
 import { extrairMensagemErro } from '../../core/utils/erro-api.util';
-import { EmbeddedSignupService, ResultadoEmbeddedSignup } from '../../core/services/embedded-signup';
+import { EmbeddedSignupService, PIN_VALIDO, ResultadoEmbeddedSignup } from '../../core/services/embedded-signup';
 
 
 interface Numero {
@@ -86,7 +86,8 @@ export class NumerosComponent implements OnInit {
   form = signal({
     telefone: '',
     nomeVerificado: '',
-    codigoPais: '55'
+    codigoPais: '55',
+    pin: ''
   });
 
   response = signal('');
@@ -201,6 +202,10 @@ export class NumerosComponent implements OnInit {
       this.response.set('❌ Usuário ou empresa não identificados para concluir o Embedded Signup.');
       return;
     }
+    if (!PIN_VALIDO.test(f.pin)) {
+      this.response.set('❌ Defina o PIN de 6 dígitos antes de conectar: a Meta exige ele para registrar o número.');
+      return;
+    }
 
     this.response.set('⏳ Siga as etapas na janela da Meta...');
 
@@ -213,12 +218,6 @@ export class NumerosComponent implements OnInit {
       return;
     }
 
-    const pin = this.embeddedSignup.pedirPin();
-    if (pin === null) {
-      this.response.set('❌ Conexão interrompida: o PIN é necessário para registrar o número. Tente de novo.');
-      return;
-    }
-
     const payload = {
       usuarioId: uid,
       idEmpresa: eid,
@@ -227,7 +226,7 @@ export class NumerosComponent implements OnInit {
       nomeEmpresa: f.nomeVerificado,
       phoneNumberId: signup.phoneNumberId,
       wabaId: signup.wabaId,
-      pin
+      pin: f.pin
     };
 
     this.embeddedSignupCarregando.set(true);
@@ -326,7 +325,7 @@ export class NumerosComponent implements OnInit {
   }
 
   private limparForm() {
-    this.form.set({ telefone: '', nomeVerificado: '', codigoPais: '55' });
+    this.form.set({ telefone: '', nomeVerificado: '', codigoPais: '55', pin: '' });
   }
 
   // --- Perfil do número (foto, nome exibido e textos que o cliente final vê) ---

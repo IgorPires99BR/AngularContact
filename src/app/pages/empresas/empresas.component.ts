@@ -7,7 +7,7 @@ import { AuthService } from '../../core/services/auth';
 import { isEmailValido } from '../../shared/utils/validators';
 import { extrairMensagemErro } from '../../core/utils/erro-api.util';
 import { UsuariosDaEmpresaComponent } from '../usuarios/usuarios-da-empresa.component';
-import { EmbeddedSignupService, ResultadoEmbeddedSignup } from '../../core/services/embedded-signup';
+import { EmbeddedSignupService, PIN_VALIDO, ResultadoEmbeddedSignup } from '../../core/services/embedded-signup';
 
 
 interface Empresa {
@@ -224,7 +224,44 @@ export class EmpresasComponent implements OnInit {
 
   podeConectarWhatsApp = computed(() => this.ehAdminDaPlataforma() || this.authService.ehAdminSignal());
 
-  async conectarMeta(empresa: Empresa) {
+  // Painel com o PIN, aberto pelos botões "Conectar ao WhatsApp" e "Registrar número". O PIN vem
+  // antes da janela da Meta: o clique em "Abrir janela da Meta" é o gesto do usuário que o
+  // navegador exige para abrir o popup, e nenhum prompt() fica para depois.
+  painelConexao = signal<{ empresaId: string; modo: 'conectar' | 'registrar' } | null>(null);
+  pinConexao = signal('');
+  pinConexaoValido = computed(() => PIN_VALIDO.test(this.pinConexao()));
+
+  abrirPainelConexao(empresa: Empresa, modo: 'conectar' | 'registrar') {
+    const atual = this.painelConexao();
+    if (atual?.empresaId === empresa.id && atual.modo === modo) {
+      this.fecharPainelConexao();
+      return;
+    }
+    this.pinConexao.set('');
+    this.painelConexao.set({ empresaId: empresa.id, modo });
+  }
+
+  fecharPainelConexao() {
+    this.painelConexao.set(null);
+    this.pinConexao.set('');
+  }
+
+  atualizarPinConexao(input: HTMLInputElement) {
+    const digitos = input.value.replace(/\D/g, '').slice(0, 6);
+    input.value = digitos;
+    this.pinConexao.set(digitos);
+  }
+
+  confirmarPainelConexao(empresa: Empresa) {
+    const painel = this.painelConexao();
+    const pin = this.pinConexao();
+    if (!painel || !PIN_VALIDO.test(pin)) return;
+    this.fecharPainelConexao();
+    if (painel.modo === 'conectar') this.conectarMeta(empresa, pin);
+    else this.registrarNumero(empresa, pin);
+  }
+
+  private async conectarMeta(empresa: Empresa, pin: string) {
     this.response.set('⏳ Siga as etapas na janela da Meta...');
 
     let signup: ResultadoEmbeddedSignup;
@@ -232,12 +269,6 @@ export class EmpresasComponent implements OnInit {
       signup = await this.embeddedSignup.conectar();
     } catch (e: any) {
       this.response.set('❌ ' + (e?.message || 'Conexão com a Meta não concluída.'));
-      return;
-    }
-
-    const pin = this.embeddedSignup.pedirPin();
-    if (pin === null) {
-      this.response.set('❌ Conexão interrompida: o PIN é necessário para registrar o número. Clique em "Conectar ao WhatsApp" de novo.');
       return;
     }
 
@@ -259,7 +290,7 @@ export class EmpresasComponent implements OnInit {
           this.registroPendente.set(empresa.id);
           this.response.set('⚠️ Conta Meta conectada, mas o número ainda não foi registrado: '
             + (res?.erroRegistro || 'a Meta recusou o registro.')
-            + ' Use "Registrar número" com o PIN correto.');
+            + ' Clique em "Registrar número" e informe o PIN correto.');
         } else {
           this.registroPendente.set(null);
           this.response.set('✅ WhatsApp conectado! Último passo: cadastre a forma de pagamento das mensagens no '
@@ -274,10 +305,7 @@ export class EmpresasComponent implements OnInit {
     });
   }
 
-  registrarNumero(empresa: Empresa) {
-    const pin = this.embeddedSignup.pedirPin();
-    if (pin === null) return;
-
+  private registrarNumero(empresa: Empresa, pin: string) {
     this.conectandoMeta.set(empresa.id);
     this.response.set('⏳ Registrando o número na Meta...');
 

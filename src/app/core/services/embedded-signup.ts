@@ -2,6 +2,8 @@ import { Injectable } from '@angular/core';
 
 declare var FB: any;
 
+export const PIN_VALIDO = /^\d{6}$/;
+
 export interface ResultadoEmbeddedSignup {
   code: string;
   // Vêm do evento "message" que o popup da Meta manda (WA_EMBEDDED_SIGNUP). Podem chegar
@@ -20,6 +22,9 @@ const CONFIG_ID_EMBEDDED_SIGNUP = '2444573049378034';
 const ESPERA_EVENTO_MS = 4000;
 
 // Fluxo do botão "Conectar ao WhatsApp", compartilhado pelas telas de Empresas e Números.
+// O PIN é pedido na própria página ANTES de abrir a janela da Meta: um prompt() depois dela
+// dependia da aba estar em foco e era descartado em silêncio por extensões (e pelo Chrome,
+// quando a aba já tinha tido uma caixa de diálogo bloqueada).
 @Injectable({ providedIn: 'root' })
 export class EmbeddedSignupService {
 
@@ -85,16 +90,6 @@ export class EmbeddedSignupService {
         extras: { setup: {} },
       });
     });
-  }
-
-  // PIN da verificação em duas etapas, exigido pela Meta para registrar o número.
-  pedirPin(): string | null {
-    const pin = prompt(
-      'Defina um PIN de 6 dígitos para o número (verificação em duas etapas do WhatsApp).\n' +
-      'Se o número já tinha um PIN, use o mesmo. Guarde-o: ele é pedido para trocar o nome exibido.'
-    );
-    if (pin === null) return null;
-    return pin.trim();
   }
 
   private aguardar(condicao: () => boolean, limiteMs: number): Promise<void> {
