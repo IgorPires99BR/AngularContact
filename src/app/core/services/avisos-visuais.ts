@@ -1,4 +1,4 @@
-import { Injectable, inject } from '@angular/core';
+import { Injectable, NgZone, inject } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 
 import { TITULOS_AVISO, tipoDoAviso } from './avisos-tipo';
@@ -10,6 +10,10 @@ import { TITULOS_AVISO, tipoDoAviso } from './avisos-tipo';
 // Só rola e destaca depois que a pessoa mexeu na tela: mensagens do carregamento
 // ("✅ 6 contatos encontrados") não podem arrastar a página ao abrir.
 // Assim as 14 telas ganham o aviso novo sem alterar cada template.
+// Tudo roda fora da zona do Angular: o serviço só mexe em classes e atributos, e se o
+// observador rodasse dentro dela, cada mudança no DOM dispararia uma nova detecção de
+// mudanças. Telas que recriam elementos a cada detecção (ex.: botões dos modelos em
+// /templates) entravam num ciclo infinito e congelavam a aba.
 @Injectable({ providedIn: 'root' })
 export class AvisosVisuaisService {
   private observador?: MutationObserver;
@@ -17,16 +21,19 @@ export class AvisosVisuaisService {
   private agendado = false;
   private interagiu = false;
   private readonly router = inject(Router);
+  private readonly zone = inject(NgZone);
 
   iniciar(): void {
     if (this.observador || typeof MutationObserver === 'undefined') return;
-    const marcar = () => (this.interagiu = true);
-    document.addEventListener('pointerdown', marcar, true);
-    document.addEventListener('keydown', marcar, true);
     this.router.events.subscribe(e => { if (e instanceof NavigationEnd) this.interagiu = false; });
-    this.observador = new MutationObserver(() => this.agendar());
-    this.observador.observe(document.body, { childList: true, subtree: true, characterData: true });
-    this.agendar();
+    this.zone.runOutsideAngular(() => {
+      const marcar = () => (this.interagiu = true);
+      document.addEventListener('pointerdown', marcar, true);
+      document.addEventListener('keydown', marcar, true);
+      this.observador = new MutationObserver(() => this.agendar());
+      this.observador.observe(document.body, { childList: true, subtree: true, characterData: true });
+      this.agendar();
+    });
   }
 
   private agendar(): void {
