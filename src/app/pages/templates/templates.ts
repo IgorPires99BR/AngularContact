@@ -644,21 +644,7 @@ export class TemplatesComponent implements OnInit {
   }
 
   // Extrai os botões salvos (ComponentesJson) de um template da lista, pra exibir no preview
-  // Guardado por JSON: o template chama este método a cada detecção de mudanças, e um
-  // array novo a cada chamada faria o *ngFor recriar os botões o tempo todo.
-  private botoesCache = new Map<string, TemplateBotaoForm[]>();
-
   botoesDoTemplate(t: Template): TemplateBotaoForm[] {
-    const chave = t.componentesJson || '';
-    let botoes = this.botoesCache.get(chave);
-    if (!botoes) {
-      botoes = this.calcularBotoes(t);
-      this.botoesCache.set(chave, botoes);
-    }
-    return botoes;
-  }
-
-  private calcularBotoes(t: Template): TemplateBotaoForm[] {
     const componentes = parseComponentes(t.componentesJson);
     const componenteBotoes = componentes.find(c => c.Tipo === 3);
     return (componenteBotoes?.Botoes || []).map(b => ({

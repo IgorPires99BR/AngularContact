@@ -34,7 +34,7 @@
 
 .legal-atualizacao {
   font-size: 13px;
-  color: #9A9A9A;
+  color: #8B98A5;
   margin: 0 0 40px;
 }
 
@@ -42,14 +42,14 @@
   font-size: 1.2rem;
   margin: 40px 0 12px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #262626;
+  border-bottom: 1px solid #223041;
   color: #FFFFFF;
 }
 
 .legal-wrap h3 {
   font-size: 1rem;
   margin: 24px 0 8px;
-  color: #D0D0D0;
+  color: #C9D6E2;
 }
 
 .legal-wrap p { margin: 0 0 16px; }
@@ -59,8 +59,8 @@
 .legal-wrap a { color: #6EA8FE; }
 
 .legal-destaque {
-  background: #111111;
-  border-left: 3px solid #FFD23F;
+  background: #16202B;
+  border-left: 3px solid #6EA8FE;
   padding: 16px 20px;
   margin: 24px 0;
 }
@@ -70,9 +70,9 @@
 .legal-wrap table { border-collapse: collapse; width: 100%; font-size: 14px; }
 .legal-wrap th, .legal-wrap td {
   text-align: left; padding: 10px 12px;
-  border-bottom: 1px solid #262626; vertical-align: top;
+  border-bottom: 1px solid #223041; vertical-align: top;
 }
-.legal-wrap th { color: #9A9A9A; font-weight: 600; white-space: nowrap; }
+.legal-wrap th { color: #8B98A5; font-weight: 600; white-space: nowrap; }
 
 /* Celular: sao as paginas que o revisor da Meta e o titular dos dados abrem, quase
    sempre pelo telefone, entao a margem lateral encolhe pra sobrar linha de texto. */

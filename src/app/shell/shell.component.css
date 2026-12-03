@@ -17,8 +17,8 @@
   pointer-events: none;
   z-index: 0;
   background:
-    radial-gradient(ellipse 70% 50% at 80% 20%, var(--halo-1) 0%, transparent 65%),
-    radial-gradient(ellipse 50% 60% at 10% 80%, var(--halo-2) 0%, transparent 60%);
+    radial-gradient(ellipse 70% 50% at 80% 20%, rgba(30, 55, 130, 0.25) 0%, transparent 65%),
+    radial-gradient(ellipse 50% 60% at 10% 80%, rgba(15, 35, 80, 0.30) 0%, transparent 60%);
 }
 
 /* Backdrop só aparece em mobile quando drawer aberto */
@@ -40,7 +40,7 @@
   width: var(--sidebar-w);
   flex-shrink: 0;
   height: 100vh;
-  background: var(--sb-bg);
+  background: var(--bg-mid);
   border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
@@ -61,10 +61,10 @@
 .sb-logo {
   width: 36px; height: 36px;
   border-radius: 10px;
-  background: var(--blue-light);
-  border: 1px solid var(--border2);
+  background: rgba(61, 110, 232, 0.15);
+  border: 1px solid rgba(61, 110, 232, 0.3);
   display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 0 16px var(--blue-glow);
+  box-shadow: 0 0 16px rgba(61, 110, 232, 0.30);
   flex-shrink: 0;
 }
 .sb-logo svg { width: 20px; height: 20px; }
@@ -103,13 +103,13 @@
   cursor: pointer;
 }
 .sb-item:hover { background: rgba(255, 255, 255, 0.05); color: var(--text2); }
-.sb-item.active { background: var(--nav-ativo-bg); color: var(--nav-ativo-ink); }
+.sb-item.active { background: var(--blue-light); color: var(--blue3); }
 .sb-item.active::before {
   content: '';
   position: absolute; left: 0; top: 22%; bottom: 22%;
-  width: 3px; background: var(--nav-ativo-barra);
+  width: 3px; background: var(--blue2);
   border-radius: 0 3px 3px 0;
-  box-shadow: 0 0 8px var(--nav-ativo-barra);
+  box-shadow: 0 0 8px var(--blue-glow);
 }
 .sb-item-icon {
   flex-shrink: 0; width: 18px;
@@ -164,7 +164,7 @@
 .topbar {
   height: var(--topbar-h);
   flex-shrink: 0;
-  background: var(--tb-bg);
+  background: var(--bg-mid);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
