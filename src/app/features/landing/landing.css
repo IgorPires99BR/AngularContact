@@ -725,6 +725,9 @@
     margin: 0;
   }
 
+  .lp-selo-asaas { display: flex; justify-content: center; margin-bottom: 16px; }
+  .lp-selo-asaas img { height: 40px; width: auto; }
+
   .lp-footer-links {
     display: flex; flex-wrap: wrap; justify-content: center;
     gap: 10px 24px; margin-bottom: 16px;
