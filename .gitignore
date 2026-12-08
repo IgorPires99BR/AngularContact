@@ -40,3 +40,9 @@ testem.log
 # System files
 .DS_Store
 Thumbs.db
+
+# Visual Studio (arquivos gerados pela IDE e pelo build do .esproj)
+.vs/
+[Bb]in/
+[Oo]bj/
+*.user
