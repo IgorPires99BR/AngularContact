@@ -4,7 +4,7 @@
 
 export type CampoContato =
   | 'nome' | 'nomeCliente' | 'telefone' | 'valorFatura'
-  | 'diaVencimento' | 'dataVencimento' | 'taxaJuros' | 'taxaJurosMensal'
+  | 'diaVencimento' | 'dataVencimento' | 'dataVencimentoMesAnterior' | 'taxaJuros' | 'taxaJurosMensal'
   | 'valorAtualizado' | 'pixCopiaECola' | 'linkPagamento';
 
 // 'mesAtual': nome do mês do envio ("Outubro"), igual pra todos -- num agendamento recorrente
@@ -54,6 +54,7 @@ export const CAMPOS_DO_CONTATO: CampoContatoInfo[] = [
   { chave: 'valorFatura', rotulo: 'Valor da fatura' },
   { chave: 'diaVencimento', rotulo: 'Dia de vencimento' },
   { chave: 'dataVencimento', rotulo: 'Data de vencimento (dia do contato no mês atual)' },
+  { chave: 'dataVencimentoMesAnterior', rotulo: 'Data de vencimento do mês anterior (cobrança em atraso)' },
   { chave: 'taxaJuros', rotulo: 'Taxa de juros' },
   { chave: 'taxaJurosMensal', rotulo: 'Taxa de juros mensal' },
   // Os três abaixo só funcionam em template marcado "gera cobrança"; os dois de Pix exigem a
@@ -84,6 +85,12 @@ export function dataDeVencimento(dia: number | null | undefined, hoje: Date = ne
   return `${String(d).padStart(2, '0')}/${String(hoje.getMonth() + 1).padStart(2, '0')}/${hoje.getFullYear()}`;
 }
 
+// Mesmo dia, no mês anterior ao de "hoje" (janeiro vira dezembro do ano anterior). Dia 1 como base
+// para o mês não pular: 31/03 menos um mês em JS cairia em 03/03.
+export function dataDeVencimentoMesAnterior(dia: number | null | undefined, hoje: Date = new Date()): string {
+  return dataDeVencimento(dia, new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1));
+}
+
 // Mesma regra do CalculoCobrancaPix no backend: depois do vencimento, multa única (taxaJuros %)
 // mais juros pro rata dia (taxaJurosMensal % / 30 por dia de atraso).
 export function valorAtualizado(contato: ContatoParaVariavel, hoje: Date = new Date()): number | null {
@@ -111,6 +118,7 @@ function valorDoCampo(campo: string, contato: ContatoParaVariavel | null, hoje: 
       case 'valorFatura': return `R$ ${(405).toLocaleString('pt-BR', FORMATO_BR)}`;
       case 'diaVencimento': return '20';
       case 'dataVencimento': return dataDeVencimento(20, hoje);
+      case 'dataVencimentoMesAnterior': return dataDeVencimentoMesAnterior(20, hoje);
       case 'taxaJuros':
       case 'taxaJurosMensal': return (2).toLocaleString('pt-BR', FORMATO_BR);
       case 'valorAtualizado': return `R$ ${(405).toLocaleString('pt-BR', FORMATO_BR)}`;
@@ -128,6 +136,7 @@ function valorDoCampo(campo: string, contato: ContatoParaVariavel | null, hoje: 
     case 'valorFatura': return contato.valorFatura != null ? `R$ ${contato.valorFatura.toLocaleString('pt-BR', FORMATO_BR)}` : '';
     case 'diaVencimento': return contato.diaVencimento != null ? String(contato.diaVencimento) : '';
     case 'dataVencimento': return dataDeVencimento(contato.diaVencimento, hoje);
+    case 'dataVencimentoMesAnterior': return dataDeVencimentoMesAnterior(contato.diaVencimento, hoje);
     case 'taxaJuros': return contato.taxaJuros != null ? contato.taxaJuros.toLocaleString('pt-BR', FORMATO_BR) : '';
     case 'taxaJurosMensal': return contato.taxaJurosMensal != null ? contato.taxaJurosMensal.toLocaleString('pt-BR', FORMATO_BR) : '';
     case 'valorAtualizado': {
