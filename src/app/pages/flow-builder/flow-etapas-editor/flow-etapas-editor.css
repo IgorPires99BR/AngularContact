@@ -147,3 +147,6 @@
   background: rgba(139, 92, 246, 0.22);
   border-style: solid;
 }
+
+.step-botoes-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.step-opcional { font-weight: 400; opacity: .7; font-size: 12px; }

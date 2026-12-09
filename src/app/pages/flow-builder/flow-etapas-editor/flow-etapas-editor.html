@@ -42,7 +42,29 @@
                [ngModel]="step.variavelSaida"
                (ngModelChange)="updateStep(step.id, { variavelSaida: $event })">
       </div>
-      <div class="step-fg" *ngIf="!first">
+      <ng-container *ngIf="step.tipoStep === 'Capturar Input'">
+        <div class="step-fg step-botoes">
+          <label>Botões de resposta rápida <span class="step-opcional">(opcional: preencha os dois ou nenhum)</span></label>
+          <div class="step-botoes-linha">
+            <input type="text" placeholder="Botão 1" [maxlength]="limiteBotao"
+                   [ngModel]="step.botao1 || ''"
+                   (ngModelChange)="updateStep(step.id, { botao1: $event })">
+            <input type="text" placeholder="Botão 2" [maxlength]="limiteBotao"
+                   [ngModel]="step.botao2 || ''"
+                   (ngModelChange)="updateStep(step.id, { botao2: $event })">
+          </div>
+          <div class="step-type-hint">Até {{ limiteBotao }} caracteres cada. O Botão 1 segue para: {{ rotuloSeguinte(step) }}.</div>
+        </div>
+        <div class="step-fg" *ngIf="step.botao1 && step.botao2">
+          <label>Botão 2 vai para a etapa</label>
+          <select [ngModel]="step.proximaEtapaIdB || ''"
+                  (ngModelChange)="updateStep(step.id, { proximaEtapaIdB: $event || null })">
+            <option value="">Mesmo caminho do Botão 1 (etapa seguinte)</option>
+            <option *ngFor="let d of destinosPossiveis(step)" [value]="d.id">{{ rotuloEtapa(d) }}</option>
+          </select>
+        </div>
+      </ng-container>
+      <div class="step-fg" *ngIf="!first && !terminaOFlow(step.tipoStep)">
         <label>Gatilho de avanço</label>
         <input type="text" placeholder="palavra-chave que faz o flow chegar até aqui (ex: sim, quero, 1)"
                [ngModel]="step.gatilhoResposta || ''"
