@@ -14,9 +14,10 @@ export interface Step {
   ehEtapaInicial?: boolean;
   templateId?: string;
 
-  // Botões de resposta rápida e o segundo caminho da ramificação. A tela ainda não os edita,
-  // mas precisa carregá-los e devolvê-los ao salvar: sem isso, abrir um flow com botões e
-  // clicar em salvar apagava silenciosamente o que foi configurado pela API.
+  // Botões de resposta rápida (etapa "Capturar Input") e o segundo caminho da ramificação:
+  // quando o cliente toca o Botão 2, o flow salta para proximaEtapaIdB em vez de seguir para
+  // a etapa seguinte. A ramificação é guardada pelo Id da etapa de destino e só vira "ordem"
+  // na hora de salvar (o backend recria as etapas com Ids novos).
   botao1?: string;
   botao2?: string;
   ordemDestinoB?: number | null;
@@ -45,8 +46,34 @@ export class FlowEtapasEditorComponent {
     { value: 'Mensagem', label: 'Mensagem', chipLabel: '+ Mensagem', icon: '💬', hint: 'O bot envia um texto pro cliente.' },
     { value: 'Capturar Input', label: 'Capturar Input', chipLabel: '+ Capturar Dado', icon: '✍️', hint: 'Espera a resposta do cliente e guarda numa variável.' },
     { value: 'Condição', label: 'Condição', chipLabel: '+ Condição', icon: '🔀', hint: 'Só avança se a resposta bater com o gatilho configurado.' },
-    { value: 'Encerrar', label: 'Encerrar', chipLabel: '+ Encerrar Conversa', icon: '🏁', hint: 'Finaliza o flow — nenhuma etapa depois dela roda.' },
+    { value: 'Encerrar', label: 'Encerrar', chipLabel: '+ Encerrar Conversa', icon: '🏁', hint: 'Fim do caminho: a conversa é finalizada e nenhuma etapa depois dela roda. A próxima mensagem do cliente começa uma conversa nova.' },
+    { value: 'Passar para atendente', label: 'Passar para atendente', chipLabel: '+ Passar p/ Atendente', icon: '🙋', hint: 'Fim do caminho: a conversa fica "aguardando atendente" nos Chats e o bot para de responder. O texto é opcional (ex.: "Já chamo alguém da equipe").' },
   ];
+
+  // Limite da Meta para o título de botão de resposta rápida.
+  readonly limiteBotao = 20;
+
+  terminaOFlow(tipo: string) {
+    return tipo === 'Encerrar' || tipo === 'Passar para atendente';
+  }
+
+  // Etapas que podem receber o Botão 2: qualquer outra, menos a própria.
+  destinosPossiveis(step: Step) {
+    return this.etapas.filter(e => e.id !== step.id);
+  }
+
+  rotuloEtapa(e: Step) {
+    const texto = (e.mensagemPergunta || '').replace(/\s+/g, ' ').trim();
+    const trecho = texto.length > 40 ? texto.slice(0, 40) + '…' : texto;
+    return `${e.ordem}. ${this.stepIcon(e.tipoStep)} ${e.tipoStep}${trecho ? ' — ' + trecho : ''}`;
+  }
+
+  // Nome da etapa que vem depois (para onde vai o Botão 1), só para orientar quem edita.
+  rotuloSeguinte(step: Step) {
+    const idx = this.etapas.findIndex(e => e.id === step.id);
+    const seguinte = this.etapas[idx + 1];
+    return seguinte ? this.rotuloEtapa(seguinte) : 'nenhuma (o flow termina)';
+  }
 
   addStep(tipo: string = 'Mensagem') {
     const novaEtapa: Step = {
@@ -128,7 +155,7 @@ export class FlowEtapasEditorComponent {
 
   stepAccentClass(step: Step) {
     if (step.ehEtapaInicial) return 'step-accent-inicio';
-    if (step.tipoStep === 'Encerrar') return 'step-accent-fim';
+    if (this.terminaOFlow(step.tipoStep)) return 'step-accent-fim';
     return 'step-accent-meio';
   }
 }

@@ -83,9 +83,15 @@ export class FlowBuilderComponent implements OnInit {
         bolhas.push({ tipo: 'bot', partes: this.partesMensagem(etapa.mensagemPergunta) });
       } else if (etapa.tipoStep === 'Capturar Input' && etapa.mensagemPergunta) {
         bolhas.push({ tipo: 'bot', partes: this.partesMensagem(etapa.mensagemPergunta) });
+        if (etapa.botao1 && etapa.botao2) {
+          bolhas.push({ tipo: 'sistema', partes: [{ texto: `[ ${etapa.botao1} ]   [ ${etapa.botao2} ]`, variavel: false }] });
+        }
         bolhas.push({ tipo: 'cliente', partes: [{ texto: etapa.variavelSaida ? `(resposta salva em "${etapa.variavelSaida}")` : 'digitando...', variavel: false }] });
       } else if (etapa.tipoStep === 'Encerrar') {
         bolhas.push({ tipo: 'sistema', partes: [{ texto: '🏁 Conversa encerrada', variavel: false }] });
+      } else if (etapa.tipoStep === 'Passar para atendente') {
+        if (etapa.mensagemPergunta) bolhas.push({ tipo: 'bot', partes: this.partesMensagem(etapa.mensagemPergunta) });
+        bolhas.push({ tipo: 'sistema', partes: [{ texto: '🙋 Conversa passada para um atendente', variavel: false }] });
       }
     }
     return bolhas;
@@ -200,12 +206,16 @@ export class FlowBuilderComponent implements OnInit {
       ativo: f.ativo !== undefined ? f.ativo : f.Ativo,
       numeroId: f.numeroId || f.NumeroId || null,
       sourceIdAnuncio: f.sourceIdAnuncio || f.SourceIdAnuncio || null,
-      etapas: this.ordenarPelaCorrente(etapasMapeadas)
+      // A API não devolve "ordem": numera aqui, na ordem de execução. Sem isso, salvar um flow
+      // com ramificação mandava ordemDestinoB nulo e o caminho do Botão 2 era apagado.
+      etapas: this.ordenarPelaCorrente(etapasMapeadas).map((e, i) => ({ ...e, ordem: i + 1 }))
     };
   }
 
   // Coloca as etapas na ordem de execução seguindo ProximaEtapaId a partir da etapa
   // inicial (não existe coluna "Ordem" persistida, então a ordem real é essa corrente).
+  // Encerrar e Passar para atendente não apontam para ninguém, então a corrente para nelas:
+  // depois do caminho principal, segue cada caminho B na ordem em que aparece.
   private ordenarPelaCorrente(etapas: Step[]): Step[] {
     if (etapas.length <= 1) return etapas;
 
@@ -214,13 +224,20 @@ export class FlowBuilderComponent implements OnInit {
 
     const ordenadas: Step[] = [];
     const visitados = new Set<string>();
+    const caminhosB: string[] = [];
 
-    let atual: Step | undefined = inicial;
-    while (atual && !visitados.has(atual.id)) {
-      visitados.add(atual.id);
-      ordenadas.push(atual);
-      atual = atual.proximaEtapaId ? porId.get(atual.proximaEtapaId) : undefined;
-    }
+    const percorrer = (inicio: Step | undefined) => {
+      let atual = inicio;
+      while (atual && !visitados.has(atual.id)) {
+        visitados.add(atual.id);
+        ordenadas.push(atual);
+        if (atual.proximaEtapaIdB) caminhosB.push(atual.proximaEtapaIdB);
+        atual = atual.proximaEtapaId ? porId.get(atual.proximaEtapaId) : undefined;
+      }
+    };
+
+    percorrer(inicial);
+    while (caminhosB.length) percorrer(porId.get(caminhosB.shift()!));
 
     for (const etapa of etapas) {
       if (!visitados.has(etapa.id)) ordenadas.push(etapa);
@@ -247,6 +264,12 @@ export class FlowBuilderComponent implements OnInit {
     }
     if (!f.nome || !f.gatilhoPalavraChave) {
       this.response.set('❌ Nome do fluxo e palavra-chave são obrigatórios.');
+      return;
+    }
+    // O motor só manda botões quando os dois estão preenchidos; um só seria ignorado em silêncio.
+    const botaoSozinho = f.etapas.find(e => !!(e.botao1?.trim()) !== !!(e.botao2?.trim()));
+    if (botaoSozinho) {
+      this.response.set(`❌ A etapa ${botaoSozinho.ordem} tem só um botão. Preencha os dois ou apague o que sobrou.`);
       return;
     }
 
