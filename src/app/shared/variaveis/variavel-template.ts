@@ -5,7 +5,8 @@
 export type CampoContato =
   | 'nome' | 'nomeCliente' | 'telefone' | 'valorFatura'
   | 'diaVencimento' | 'dataVencimento' | 'dataVencimentoMesAnterior' | 'taxaJuros' | 'taxaJurosMensal'
-  | 'valorAtualizado' | 'pixCopiaECola' | 'linkPagamento';
+  | 'valorAtualizado' | 'valorAtualizadoMesAnterior' | 'pixCopiaECola' | 'linkPagamento'
+  | 'linkCobrancaMesAtual' | 'linkCobrancaMesAnterior';
 
 // 'mesAtual': nome do mês do envio ("Outubro"), igual pra todos -- num agendamento recorrente
 // acompanha o mês de cada execução, porque o backend resolve na hora.
@@ -62,6 +63,11 @@ export const CAMPOS_DO_CONTATO: CampoContatoInfo[] = [
   { chave: 'valorAtualizado', rotulo: 'Valor atualizado (fatura + multa + juros)' },
   { chave: 'pixCopiaECola', rotulo: 'Pix copia e cola (gerado no envio)' },
   { chave: 'linkPagamento', rotulo: 'Link da página de pagamento Pix (gerado no envio)' },
+  // Funcionam em qualquer template e não abrem cobrança: usam a que o contato já tem em aberto
+  // (o backend só renova o Pix dela se tiver vencido). Sem essa cobrança, o contato não recebe.
+  { chave: 'valorAtualizadoMesAnterior', rotulo: 'Valor atualizado do mês passado (fatura + multa + juros)' },
+  { chave: 'linkCobrancaMesAtual', rotulo: 'Link da cobrança em aberto do mês atual (não gera nova)' },
+  { chave: 'linkCobrancaMesAnterior', rotulo: 'Link da cobrança em aberto do mês passado (não gera nova)' },
 ];
 
 export function rotuloDoCampo(chave: string): string {
@@ -93,12 +99,15 @@ export function dataDeVencimentoMesAnterior(dia: number | null | undefined, hoje
 
 // Mesma regra do CalculoCobrancaPix no backend: depois do vencimento, multa única (taxaJuros %)
 // mais juros pro rata dia (taxaJurosMensal % / 30 por dia de atraso).
-export function valorAtualizado(contato: ContatoParaVariavel, hoje: Date = new Date()): number | null {
+// mesAnterior: vencimento no mês passado. A prévia não conhece a cobrança em aberto; no envio,
+// se ela existir, o valor é o dela.
+export function valorAtualizado(contato: ContatoParaVariavel, hoje: Date = new Date(), mesAnterior = false): number | null {
   if (contato.valorFatura == null) return null;
   const valor = contato.valorFatura;
   if (contato.diaVencimento == null) return valor;
-  const ultimoDia = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate();
-  const vencimento = new Date(hoje.getFullYear(), hoje.getMonth(), Math.min(contato.diaVencimento, ultimoDia));
+  const mes = hoje.getMonth() - (mesAnterior ? 1 : 0);
+  const ultimoDia = new Date(hoje.getFullYear(), mes + 1, 0).getDate();
+  const vencimento = new Date(hoje.getFullYear(), mes, Math.min(contato.diaVencimento, ultimoDia));
   const dia = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
   const atraso = Math.max(0, Math.round((dia.getTime() - vencimento.getTime()) / 86400000));
   if (atraso === 0) return valor;
@@ -124,6 +133,9 @@ function valorDoCampo(campo: string, contato: ContatoParaVariavel | null, hoje: 
       case 'valorAtualizado': return `R$ ${(405).toLocaleString('pt-BR', FORMATO_BR)}`;
       case 'pixCopiaECola': return '00020126...(código Pix gerado no envio)';
       case 'linkPagamento': return 'https://.../pix/(gerado no envio)';
+      case 'valorAtualizadoMesAnterior': return `R$ ${(405).toLocaleString('pt-BR', FORMATO_BR)}`;
+      case 'linkCobrancaMesAtual':
+      case 'linkCobrancaMesAnterior': return linkDaCobrancaEmAberto(campo, hoje);
       default: return '';
     }
   }
@@ -146,8 +158,19 @@ function valorDoCampo(campo: string, contato: ContatoParaVariavel | null, hoje: 
     // Não existe antes do envio: a prévia mostra um marcador, o backend troca pelo Pix real.
     case 'pixCopiaECola': return '(código Pix gerado no envio)';
     case 'linkPagamento': return '(link de pagamento gerado no envio)';
+    case 'valorAtualizadoMesAnterior': {
+      const v = valorAtualizado(contato, hoje, true);
+      return v != null ? `R$ ${v.toLocaleString('pt-BR', FORMATO_BR)}` : '';
+    }
+    case 'linkCobrancaMesAtual':
+    case 'linkCobrancaMesAnterior': return linkDaCobrancaEmAberto(campo, hoje);
     default: return '';
   }
+}
+
+function linkDaCobrancaEmAberto(campo: string, hoje: Date): string {
+  const mes = new Date(hoje.getFullYear(), hoje.getMonth() - (campo === 'linkCobrancaMesAnterior' ? 1 : 0), 1);
+  return `(link da cobrança em aberto de ${nomeDoMes(mes).toLowerCase()}/${mes.getFullYear()})`;
 }
 
 function parametroDaVariavel(v: VariavelTemplate, parametros: ParametroEmpresa[]): ParametroEmpresa | undefined {
@@ -209,6 +232,16 @@ export function dicaDaVariavel(v: VariavelTemplate, parametros: ParametroEmpresa
     return p.tipo === 'CAMPO_CONTATO'
       ? `Cada contato recebe o campo "${rotuloDoCampo(p.valor)}" dele, resolvido no momento do envio.`
       : `Todos recebem o texto fixo do parâmetro: "${p.valor}".`;
+  }
+
+  if (v.origem === 'linkCobrancaMesAtual' || v.origem === 'linkCobrancaMesAnterior') {
+    const mes = new Date(new Date().getFullYear(), new Date().getMonth() - (v.origem === 'linkCobrancaMesAnterior' ? 1 : 0), 1);
+    return `Cada contato recebe o link da cobrança que já tem em aberto com vencimento em ${nomeDoMes(mes).toLowerCase()}. `
+      + 'Nenhuma cobrança nova é criada; quem não tiver essa cobrança em aberto não recebe a mensagem.';
+  }
+  if (v.origem === 'valorAtualizadoMesAnterior') {
+    return 'Se o contato tem cobrança em aberto do mês passado, sai o valor dela com multa e juros do dia; '
+      + 'senão, a fatura do cadastro com os encargos desde o vencimento do mês passado.';
   }
 
   return `Cada contato recebe o campo "${rotuloDoCampo(v.origem)}" dele, resolvido no momento do envio.`;
