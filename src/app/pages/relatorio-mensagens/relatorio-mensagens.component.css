@@ -13,6 +13,12 @@
   word-break: break-word;
 }
 
+.rel-sub {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
 /* Envio automatico: o nome em destaque e de quem disparou; SISTEMA fica em segundo plano. */
 .rel-sistema {
   color: var(--muted);

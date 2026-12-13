@@ -21,6 +21,13 @@
     </div>
   </div>
   <div class="stat-card">
+    <div class="stat-icon danger">❌</div>
+    <div>
+      <div class="stat-label">Com erro</div>
+      <div class="stat-value danger">{{ comErro() }}</div>
+    </div>
+  </div>
+  <div class="stat-card">
     <div class="stat-icon warn">🗂️</div>
     <div>
       <div class="stat-label">Total no período</div>
@@ -32,9 +39,15 @@
 <div class="card mb-14">
   <div class="card-head" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
     <div>
-      <div class="card-title">🗓️ Filtro por período</div>
+      <div class="card-title">🗓️ Filtros</div>
     </div>
     <div style="display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap;">
+      <div class="fg" style="margin-bottom: 0;">
+        <label>Situação</label>
+        <select [ngModel]="situacao()" (ngModelChange)="trocarSituacao($event)" [disabled]="carregando()">
+          <option *ngFor="let s of situacoes" [value]="s.valor">{{ s.rotulo }}</option>
+        </select>
+      </div>
       <div class="fg" style="margin-bottom: 0;">
         <label>De</label>
         <input type="date" [ngModel]="dataInicio()" (ngModelChange)="dataInicio.set($event)">
@@ -53,7 +66,7 @@
   <div class="crud-search-bar">
     <span class="crud-search-icon">🔍</span>
     <input class="crud-search-input"
-           placeholder="Buscar por número, conteúdo ou usuário..."
+           placeholder="Buscar por contato, empresa, número, conteúdo ou usuário..."
            [ngModel]="search()"
            (ngModelChange)="search.set($event)">
     <span class="crud-search-count" *ngIf="search()">{{ mensagensFiltradas().length }} de {{ mensagens().length }}</span>
@@ -66,8 +79,8 @@
       <thead>
         <tr>
           <th style="width: 90px;">Direção</th>
-          <th>Número Origem</th>
-          <th>Número Destino</th>
+          <th>Contato</th>
+          <th>Empresa</th>
           <th>Conteúdo</th>
           <th style="width: 140px;">Origem</th>
           <th style="width: 140px;">Usuário</th>
@@ -82,8 +95,14 @@
               {{ m.direcao === 'Enviada' ? '📤 Enviada' : '📥 Recebida' }}
             </span>
           </td>
-          <td class="mono">{{ m.numeroOrigem || '—' }}</td>
-          <td class="mono">{{ m.numeroDestino || '—' }}</td>
+          <td>
+            <strong *ngIf="m.nomeContato">{{ m.nomeContato }}</strong>
+            <div class="mono" [class.rel-sub]="m.nomeContato">{{ numeroDoContato(m) || '—' }}</div>
+          </td>
+          <td>
+            {{ m.nomeEmpresa || '—' }}
+            <div class="mono rel-sub" *ngIf="numeroDaEmpresa(m)">{{ numeroDaEmpresa(m) }}</div>
+          </td>
           <td class="rel-conteudo">{{ m.conteudo }}</td>
           <td>
             <span class="badge" [ngClass]="origemBadgeClass(m.origem)" *ngIf="m.origem; else semOrigem">{{ m.origem }}</span>
@@ -92,7 +111,7 @@
           <td [class.rel-sistema]="m.usuario === 'SISTEMA'">{{ m.usuario || '—' }}</td>
           <td class="mono">{{ m.dataHora | date:'dd/MM/yy HH:mm' }}</td>
           <td>
-            <span class="badge" [ngClass]="statusBadgeClass(m.status)">{{ statusLabel(m.status) }}</span>
+            <span class="badge" [ngClass]="statusClass(m)">{{ statusLabel(m) }}</span>
             <div class="rel-motivo" *ngIf="m.motivoFalha">{{ m.motivoFalha }}</div>
           </td>
         </tr>
@@ -100,7 +119,7 @@
     </table>
 
     <div class="crud-empty" *ngIf="!carregando() && mensagens().length === 0">
-      Nenhuma mensagem encontrada para o período selecionado.
+      Nenhuma mensagem encontrada para os filtros selecionados.
     </div>
     <div class="crud-empty" *ngIf="mensagens().length > 0 && mensagensFiltradas().length === 0">
       Nenhuma mensagem encontrada para "{{ search() }}".

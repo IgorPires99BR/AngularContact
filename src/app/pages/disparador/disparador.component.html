@@ -116,9 +116,19 @@
 
         <div class="fg" *ngFor="let bp of buttonParams(); let i = index; trackBy: trackByIndex">
           <label>Complemento do link do botão</label>
-          <input type="text" [ngModel]="bp.value" (ngModelChange)="updateButtonParam(i, $event)"
-                 placeholder="Ex: promo-de-julho ou o código do pedido" />
-          <div class="disp-hint">Vai no fim do endereço do botão, no lugar da parte variável.</div>
+          <select [ngModel]="origemBotao()" (ngModelChange)="origemBotao.set($event)">
+            <option value="ultimaCobrancaEmAberto">Última cobrança em aberto de cada cliente (não gera nova)</option>
+            <option value="fixo">Escrever um texto</option>
+          </select>
+          <ng-container *ngIf="origemBotao() === 'fixo'">
+            <input type="text" style="margin-top: 6px;" [ngModel]="bp.value" (ngModelChange)="updateButtonParam(i, $event)"
+                   placeholder="Ex: promo-de-julho ou o código do pedido" />
+            <div class="disp-hint">Vai no fim do endereço do botão, no lugar da parte variável.</div>
+          </ng-container>
+          <div class="disp-hint" *ngIf="origemBotao() === 'ultimaCobrancaEmAberto'">
+            Cada cliente recebe no botão o link de pagamento da cobrança em aberto mais recente dele (o Pix é renovado se tiver vencido).
+            Nenhuma cobrança nova é criada; quem não tiver cobrança em aberto não recebe a mensagem.
+          </div>
         </div>
 
         <div class="disp-acoes">

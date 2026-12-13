@@ -111,10 +111,16 @@ export class DisparadorComponent implements OnInit, OnDestroy {
   private provedorCobranca = inject(ProvedorCobrancaService).provedorDa(this.empresaId);
   readonly camposDoContato = computed(() => camposComProvedor(this.provedorCobranca()));
   buttonParams = signal<{ value: string }[]>([]);
+  // 'ultimaCobrancaEmAberto': a API põe no botão a página do Pix da cobrança em aberto mais recente
+  // de cada contato (sem abrir outra); quem não tem cobrança em aberto fica de fora do envio.
+  origemBotao = signal<'fixo' | 'ultimaCobrancaEmAberto'>('fixo');
   headerMediaUrl = signal('');
   temMediaHeader = signal(false);
-  // Cabeçalho de imagem em template de cobrança: em branco, a API coloca o QR code do Pix.
-  cabecalhoOpcional = signal(false);
+  private cabecalhoImagem = signal(false);
+  private templateGeraCobranca = signal(false);
+  // Cabeçalho de imagem com Pix no envio: em branco, a API coloca o QR code do Pix.
+  cabecalhoOpcional = computed(() => this.cabecalhoImagem()
+    && (this.templateGeraCobranca() || (this.buttonParams().length > 0 && this.origemBotao() === 'ultimaCobrancaEmAberto')));
   response = signal('');
   explicacaoTemplate = signal('');
 
@@ -219,7 +225,8 @@ export class DisparadorComponent implements OnInit, OnDestroy {
   previaBotoes = computed<BotaoMensagem[]>(() => {
     const tpl = this.templateAtivo();
     const botoes = tpl?.componentesParsed?.find(c => c.Tipo === 3)?.Botoes || [];
-    const parametro = this.buttonParams()[0]?.value.trim() || '';
+    const daCobranca = this.origemBotao() === 'ultimaCobrancaEmAberto';
+    const parametro = daCobranca ? '' : this.buttonParams()[0]?.value.trim() || '';
     return botoes.map(b => {
       if (b.Tipo === 1) {
         const dinamica = (b.Url || '').includes('{{1}}');
@@ -392,7 +399,10 @@ export class DisparadorComponent implements OnInit, OnDestroy {
     this.headerMediaUrl.set('');
     this.variaveis.set([]);
     this.buttonParams.set([]);
+    this.origemBotao.set('fixo');
     this.temMediaHeader.set(false);
+    this.cabecalhoImagem.set(false);
+    this.templateGeraCobranca.set(false);
 
     const tpl = this.templateAtivo();
 
@@ -414,12 +424,15 @@ export class DisparadorComponent implements OnInit, OnDestroy {
 
       // Template de cobrança: o link do botão (página do Pix) é de cada contato e a API
       // preenche no envio, junto com o QR no cabeçalho de imagem deixado em branco.
-      this.cabecalhoOpcional.set(!!tpl.geraCobranca && headerComp?.FormatMidia === 2);
+      this.cabecalhoImagem.set(headerComp?.FormatMidia === 2);
+      this.templateGeraCobranca.set(!!tpl.geraCobranca);
       const buttonsComp = tpl.componentesParsed.find(c => c.Tipo === 3);
       if (buttonsComp && buttonsComp.Botoes && !tpl.geraCobranca) {
-        const possuiUrlDinamica = buttonsComp.Botoes.some(b => b.Tipo === 1 && b.Url && b.Url.includes('{{1}}'));
-        if (possuiUrlDinamica) {
+        const botaoDinamico = buttonsComp.Botoes.find(b => b.Tipo === 1 && b.Url && b.Url.includes('{{1}}'));
+        if (botaoDinamico) {
           this.buttonParams.set([{ value: '' }]);
+          // Botão que abre a página do Pix (modelo de recorrência): já sugere a cobrança de cada cliente.
+          if (botaoDinamico.Url!.includes('/pix/')) this.origemBotao.set('ultimaCobrancaEmAberto');
         }
       }
     }
@@ -497,7 +510,7 @@ export class DisparadorComponent implements OnInit, OnDestroy {
       if (this.temMediaHeader() && !this.cabecalhoOpcional() && !this.headerMediaUrl().trim()) {
         return 'Cole o link da imagem ou arquivo que vai no topo da mensagem.';
       }
-      if (this.buttonParams().some(bp => !bp.value.trim())) {
+      if (this.origemBotao() === 'fixo' && this.buttonParams().some(bp => !bp.value.trim())) {
         return 'Preencha o valor que completa o link do botão.';
       }
     }
@@ -560,7 +573,9 @@ export class DisparadorComponent implements OnInit, OnDestroy {
       contatosIds: alvos.map(c => c.id),
       parametroHeaderMediaUrl: this.temMediaHeader() ? this.headerMediaUrl().trim() : null,
       variaveis: vars.map(v => ({ origem: v.origem, valorFixo: v.valorFixo, parametroId: v.parametroId ?? null })),
-      parametrosButton: this.buttonParams().map(bp => bp.value.trim()),
+      ...(this.buttonParams().length > 0 && this.origemBotao() === 'ultimaCobrancaEmAberto'
+        ? { origemBotao: 'ultimaCobrancaEmAberto', parametrosButton: [] }
+        : { parametrosButton: this.buttonParams().map(bp => bp.value.trim()) }),
     };
 
     const assinatura = JSON.stringify(pedido);
@@ -579,6 +594,7 @@ export class DisparadorComponent implements OnInit, OnDestroy {
 
         this.variaveis.set([]);
         this.buttonParams.set([]);
+        this.origemBotao.set('fixo');
         this.headerMediaUrl.set('');
         this.temMediaHeader.set(false);
         this.updateForm('templateId', '');

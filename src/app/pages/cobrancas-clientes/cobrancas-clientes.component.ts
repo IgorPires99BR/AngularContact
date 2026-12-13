@@ -18,6 +18,8 @@ interface CobrancaCliente {
   nomeCliente?: string;
   nomeContato?: string;
   telefone?: string;
+  // Empresa que emitiu a cobrança (admin da plataforma vê várias na mesma lista).
+  nomeEmpresa?: string | null;
   // Pix do Asaas (empresa com cobrança Pix ativa): valor com multa/juros do dia do envio.
   temPix?: boolean;
   valorCobrado?: number | null;
@@ -50,6 +52,7 @@ interface ClienteComCobrancas {
   contatoId: string;
   nome: string;
   subtitulo: string;
+  nomeEmpresa: string;
   cobrancas: CobrancaCliente[];
   total: number;
   recebido: number;
@@ -136,6 +139,7 @@ export class CobrancasClientesComponent implements OnInit, OnDestroy {
           contatoId: c.contatoId,
           nome: c.nomeCliente || c.nomeContato || c.telefone || 'Contato removido',
           subtitulo: [c.nomeCliente && c.nomeContato ? c.nomeContato : '', c.telefone || ''].filter(Boolean).join(' · '),
+          nomeEmpresa: c.nomeEmpresa || '',
           cobrancas: [], total: 0, recebido: 0, recebidoPix: 0, recebidoManual: 0, emAberto: 0, vencido: 0,
         };
         mapa.set(c.contatoId, cliente);
@@ -147,7 +151,8 @@ export class CobrancasClientesComponent implements OnInit, OnDestroy {
     let lista = Array.from(mapa.values());
     if (termo) {
       lista = lista.filter(cl =>
-        cl.nome.toLowerCase().includes(termo) || cl.subtitulo.toLowerCase().includes(termo));
+        cl.nome.toLowerCase().includes(termo) || cl.subtitulo.toLowerCase().includes(termo)
+        || cl.nomeEmpresa.toLowerCase().includes(termo));
     }
     for (const cl of lista) {
       cl.cobrancas.sort((a, b) => b.dataCriacao.localeCompare(a.dataCriacao));
@@ -174,7 +179,7 @@ export class CobrancasClientesComponent implements OnInit, OnDestroy {
     };
     return this.cobrancas()
       .filter(c => this.atendeFiltro(c, situacao))
-      .filter(c => !termo || [c.nomeCliente, c.nomeContato, c.telefone].some(v => v?.toLowerCase().includes(termo)))
+      .filter(c => !termo || [c.nomeCliente, c.nomeContato, c.telefone, c.nomeEmpresa].some(v => v?.toLowerCase().includes(termo)))
       .sort((a, b) => (ordem(a) - ordem(b)) || b.dataCriacao.localeCompare(a.dataCriacao));
   });
 

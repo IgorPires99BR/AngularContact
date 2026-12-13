@@ -233,6 +233,7 @@
         <tr>
           <th style="width: 28px;"></th>
           <th>Cliente</th>
+          <th>Empresa</th>
           <th class="cc-num">Cobranças</th>
           <th class="cc-num">Total</th>
           <th class="cc-num">Recebido</th>
@@ -248,6 +249,7 @@
               <strong>{{ cl.nome }}</strong>
               <div class="cc-sub" *ngIf="cl.subtitulo">{{ cl.subtitulo }}</div>
             </td>
+            <td>{{ cl.nomeEmpresa || '—' }}</td>
             <td class="cc-num">{{ cl.cobrancas.length }}</td>
             <td class="cc-num">{{ cl.total | currency:'BRL':'symbol':'1.2-2':'pt-BR' }}</td>
             <td class="cc-num cc-verde">
@@ -261,7 +263,7 @@
 
           <tr *ngIf="estaExpandido(cl.contatoId)" class="cc-detalhe">
             <td></td>
-            <td colspan="6">
+            <td colspan="7">
               <table class="cc-tbl-interna">
                 <thead>
                   <tr>
@@ -304,7 +306,7 @@
           </tr>
         </ng-container>
 
-        <ng-container *ngTemplateOutlet="linhasDeEstado; context: { colunas: 7, semResultado: clientes().length === 0, mensagemSemResultado: 'Nenhum cliente encontrado com esse filtro.' }"></ng-container>
+        <ng-container *ngTemplateOutlet="linhasDeEstado; context: { colunas: 8, semResultado: clientes().length === 0, mensagemSemResultado: 'Nenhum cliente encontrado com esse filtro.' }"></ng-container>
       </tbody>
     </table>
   </div>
@@ -315,6 +317,7 @@
         <tr>
           <th style="width: 28px;"></th>
           <th>Cliente</th>
+          <th>Empresa</th>
           <th>Enviada em</th>
           <th>Vencimento</th>
           <th class="cc-num">Valor</th>
@@ -332,6 +335,7 @@
               <div class="cc-sub" *ngIf="c.nomeCliente && c.nomeContato">{{ c.nomeContato }}</div>
               <div class="cc-sub" *ngIf="c.telefone">{{ c.telefone }}</div>
             </td>
+            <td>{{ c.nomeEmpresa || '—' }}</td>
             <td class="cc-tab">{{ c.dataCriacao | date:'dd/MM/yyyy HH:mm' }}</td>
             <td class="cc-tab">{{ c.dataVencimento | date:'dd/MM/yyyy' }}</td>
             <td class="cc-num">
@@ -348,13 +352,13 @@
           </tr>
           <tr *ngIf="expandidos().has(c.id)" class="cc-linha-andamento" [class.cc-destacada]="destacada() === c.id">
             <td></td>
-            <td colspan="7">
+            <td colspan="8">
               <ng-container *ngTemplateOutlet="andamentoDaCobranca; context: { $implicit: c }"></ng-container>
             </td>
           </tr>
         </ng-container>
 
-        <ng-container *ngTemplateOutlet="linhasDeEstado; context: { colunas: 8, semResultado: cobrancasFiltradas().length === 0, mensagemSemResultado: 'Nenhuma cobrança encontrada com esse filtro.' }"></ng-container>
+        <ng-container *ngTemplateOutlet="linhasDeEstado; context: { colunas: 9, semResultado: cobrancasFiltradas().length === 0, mensagemSemResultado: 'Nenhuma cobrança encontrada com esse filtro.' }"></ng-container>
       </tbody>
     </table>
   </div>
