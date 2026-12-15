@@ -1,4 +1,4 @@
-import { Component, signal, inject, OnInit, computed } from '@angular/core';
+import { Component, signal, inject, OnDestroy, OnInit, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -39,6 +39,18 @@ const SITUACOES: { valor: Situacao; rotulo: string }[] = [
   { valor: 'LIDAS', rotulo: '👁 Lidas' },
 ];
 
+interface TextoCompleto {
+  texto: string;
+  esquerda: number;
+  // Abre para o lado com mais espaço: preso pelo topo (abaixo da linha) ou pela base (acima).
+  topo: number | null;
+  base: number | null;
+  alturaMaxima: number;
+}
+
+// Mesma largura do .rel-tooltip no CSS.
+const LARGURA_TOOLTIP = 420;
+
 @Component({
   selector: 'app-relatorio-mensagens',
   standalone: true,
@@ -46,7 +58,7 @@ const SITUACOES: { valor: Situacao; rotulo: string }[] = [
   templateUrl: './relatorio-mensagens.component.html',
   styleUrls: ['../shared-crud.css', './relatorio-mensagens.component.css'],
 })
-export class RelatorioMensagensComponent implements OnInit {
+export class RelatorioMensagensComponent implements OnInit, OnDestroy {
   private http = inject(HttpClient);
   private authService = inject(AuthService);
 
@@ -80,8 +92,49 @@ export class RelatorioMensagensComponent implements OnInit {
     );
   });
 
+  textoCompleto = signal<TextoCompleto | null>(null);
+  private timerTooltip?: ReturnType<typeof setTimeout>;
+
   ngOnInit() {
     this.buscar();
+  }
+
+  ngOnDestroy() {
+    this.cancelarFechamento();
+  }
+
+  abrirTextoCompleto(evento: Event, texto: string) {
+    this.cancelarFechamento();
+    if (!texto) {
+      this.textoCompleto.set(null);
+      return;
+    }
+
+    const celula = (evento.currentTarget as HTMLElement).getBoundingClientRect();
+    const abaixo = window.innerHeight - celula.bottom;
+    const abreAbaixo = abaixo >= celula.top;
+    this.textoCompleto.set({
+      texto,
+      esquerda: Math.max(8, Math.min(celula.left, window.innerWidth - LARGURA_TOOLTIP - 8)),
+      topo: abreAbaixo ? celula.bottom : null,
+      base: abreAbaixo ? null : window.innerHeight - celula.top,
+      alturaMaxima: (abreAbaixo ? abaixo : celula.top) - 12,
+    });
+  }
+
+  // Com folga, para dar tempo de levar o mouse até o balão e rolar uma mensagem longa.
+  agendarFechamento() {
+    this.cancelarFechamento();
+    this.timerTooltip = setTimeout(() => this.textoCompleto.set(null), 150);
+  }
+
+  cancelarFechamento() {
+    clearTimeout(this.timerTooltip);
+  }
+
+  fecharTextoCompleto() {
+    this.cancelarFechamento();
+    this.textoCompleto.set(null);
   }
 
   buscar() {

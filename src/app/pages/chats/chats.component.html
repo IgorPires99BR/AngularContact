@@ -44,7 +44,7 @@
           <div class="chat-last">{{ c.ultimaMensagem | templateMessage }}</div>
         </div>
         <div class="chat-meta">
-          <div class="chat-time">{{ c.dataUltimaMensagem | date:'HH:mm' }}</div>
+          <div class="chat-time">{{ c.dataUltimaMensagem | date:'dd/MM/yyyy HH:mm' }}</div>
           <div class="chat-unread" *ngIf="c.quantidadeNaoLidas > 0">{{ c.quantidadeNaoLidas }}</div>
         </div>
       </div>

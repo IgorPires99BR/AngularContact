@@ -1,5 +1,5 @@
 import { Component, signal, computed, inject, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewChecked } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { AuthService } from '../../core/services/auth';
@@ -9,6 +9,7 @@ import { environment } from '../../../environments/environment';
 import * as signalR from '@microsoft/signalr';
 import { TemplateMessagePipe } from '../../shared/pipes/template-message.pipe';
 import { extrairMensagemErro } from '../../core/utils/erro-api.util';
+import { agoraEmBrasilia } from '../../core/utils/horario-brasilia.util';
 import { AssistenteIaBotaoComponent } from '../../shared/assistente-ia/assistente-ia-botao';
 import { BotaoMensagem, CabecalhoMensagem, MensagemWhatsappComponent } from '../../shared/mensagem-whatsapp/mensagem-whatsapp';
 
@@ -175,8 +176,8 @@ export class ChatsComponent implements OnInit, OnDestroy, AfterViewChecked {
     const conteudo = msg.conteudo || msg.Conteudo || msg.text || msg;
     const midiaId = msg.midiaId || msg.MidiaId;
     const tipoMidia = msg.tipoMidia || msg.TipoMidia;
-    const now = new Date();
-    const timeStr = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const agora = agoraEmBrasilia();
+    const timeStr = this.dataHoraDoBalao(agora);
 
     // 1. Se a mensagem recebida pertence ao chat aberto no momento
     if (this.selectedId() === contatoIdMsg) {
@@ -203,7 +204,7 @@ export class ChatsComponent implements OnInit, OnDestroy, AfterViewChecked {
           return {
             ...c,
             ultimaMensagem: conteudo,
-            dataUltimaMensagem: now.toISOString(),
+            dataUltimaMensagem: agora,
             quantidadeNaoLidas: isSelected ? 0 : (c.quantidadeNaoLidas + 1)
           };
         }
@@ -219,8 +220,8 @@ export class ChatsComponent implements OnInit, OnDestroy, AfterViewChecked {
     const conteudo = evt?.conteudo || evt?.Conteudo;
     if (!contatoIdMsg || !conteudo) return;
 
-    const agora = new Date();
-    const hora = `${agora.getHours()}:${String(agora.getMinutes()).padStart(2, '0')}`;
+    const agora = agoraEmBrasilia();
+    const hora = this.dataHoraDoBalao(agora);
 
     if (this.selectedId() === contatoIdMsg) {
       this.activeMessages.update(msgs => [
@@ -237,9 +238,14 @@ export class ChatsComponent implements OnInit, OnDestroy, AfterViewChecked {
 
     this.chats.update(lista => lista.map(c =>
       c.contatoId === contatoIdMsg
-        ? { ...c, ultimaMensagem: conteudo, dataUltimaMensagem: agora.toISOString() }
+        ? { ...c, ultimaMensagem: conteudo, dataUltimaMensagem: agora }
         : c
     ));
+  }
+
+  // Igual ao que a API manda no histórico (ListaMensagemRecebidaHandler).
+  private dataHoraDoBalao(data: string): string {
+    return formatDate(data, 'dd/MM/yyyy HH:mm', 'pt-BR');
   }
 
   private scrollToBottom(): void {
@@ -549,8 +555,8 @@ export class ChatsComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.http.post<any>(`${this.DISPARADOR_URL}/enviar-midia-meta`, formData)
       .subscribe({
         next: (resposta) => {
-          const now = new Date();
-          const timeStr = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+          const agora = agoraEmBrasilia();
+          const timeStr = this.dataHoraDoBalao(agora);
           const wamid = resposta?.value?.wamidMeta || resposta?.value?.wamid || resposta?.wamidMeta || resposta?.wamid;
 
           this.activeMessages.update(msgs => [
@@ -568,7 +574,7 @@ export class ChatsComponent implements OnInit, OnDestroy, AfterViewChecked {
 
           this.chats.update(lista =>
             lista.map(c => c.contatoId === idContato
-              ? { ...c, ultimaMensagem: `[${tipoMidia}]`, dataUltimaMensagem: now.toISOString() }
+              ? { ...c, ultimaMensagem: `[${tipoMidia}]`, dataUltimaMensagem: agora }
               : c
             )
           );
@@ -656,8 +662,8 @@ export class ChatsComponent implements OnInit, OnDestroy, AfterViewChecked {
     this.http.post<any>(`${this.DISPARADOR_URL}/enviar-mensagem-meta`, payload)
       .subscribe({
         next: (resposta) => {
-          const now = new Date();
-          const timeStr = `${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')}`;
+          const agora = agoraEmBrasilia();
+          const timeStr = this.dataHoraDoBalao(agora);
 
           // Captura o wamid retornado pelo envio, usado pra casar com os eventos de
           // status de entrega (sent/delivered/read) que chegam depois via SignalR.
@@ -677,7 +683,7 @@ export class ChatsComponent implements OnInit, OnDestroy, AfterViewChecked {
               ? {
                   ...c,
                   ultimaMensagem: text,
-                  dataUltimaMensagem: now.toISOString(),
+                  dataUltimaMensagem: agora,
                   ...(c.respondendoPorFlow ? { respondendoPorFlow: false, flowAssumido: true } : {})
                 }
               : c

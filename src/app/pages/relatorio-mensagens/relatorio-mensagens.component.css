@@ -25,3 +25,23 @@
   font-size: 12px;
   letter-spacing: .04em;
 }
+
+/* Mensagem inteira ao passar o mouse (ou focar) no conteúdo cortado. */
+.rel-tooltip {
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(420px, calc(100vw - 16px));
+  overflow-y: auto;
+  padding: 10px 14px;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  background: var(--bg-card2);
+  color: var(--text);
+  font-size: .8rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}

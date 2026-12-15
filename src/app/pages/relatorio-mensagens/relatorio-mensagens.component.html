@@ -103,7 +103,10 @@
             {{ m.nomeEmpresa || '—' }}
             <div class="mono rel-sub" *ngIf="numeroDaEmpresa(m)">{{ numeroDaEmpresa(m) }}</div>
           </td>
-          <td class="rel-conteudo">{{ m.conteudo }}</td>
+          <td class="rel-conteudo" tabindex="0"
+              (mouseenter)="abrirTextoCompleto($event, m.conteudo)" (mouseleave)="agendarFechamento()"
+              (focus)="abrirTextoCompleto($event, m.conteudo)" (blur)="agendarFechamento()"
+              (keydown.escape)="fecharTextoCompleto()">{{ m.conteudo }}</td>
           <td>
             <span class="badge" [ngClass]="origemBadgeClass(m.origem)" *ngIf="m.origem; else semOrigem">{{ m.origem }}</span>
             <ng-template #semOrigem>—</ng-template>
@@ -126,3 +129,8 @@
     </div>
   </div>
 </div>
+
+<!-- Fora da tabela: o scroll dela cortaria o balão. -->
+<div class="rel-tooltip" role="tooltip" *ngIf="textoCompleto() as t"
+     [style.left.px]="t.esquerda" [style.top.px]="t.topo" [style.bottom.px]="t.base" [style.max-height.px]="t.alturaMaxima"
+     (mouseenter)="cancelarFechamento()" (mouseleave)="fecharTextoCompleto()">{{ t.texto }}</div>
