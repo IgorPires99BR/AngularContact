@@ -74,6 +74,9 @@
 }
 .legal-wrap th { color: #8B98A5; font-weight: 600; white-space: nowrap; }
 
+.legal-selo-asaas { margin: 8px 0 24px; }
+.legal-selo-asaas img { height: 40px; width: auto; display: block; }
+
 /* Celular: sao as paginas que o revisor da Meta e o titular dos dados abrem, quase
    sempre pelo telefone, entao a margem lateral encolhe pra sobrar linha de texto. */
 @media (max-width: 640px) {

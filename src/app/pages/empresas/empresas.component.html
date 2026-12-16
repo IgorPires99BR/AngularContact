@@ -344,7 +344,28 @@
         }
         } @else {
 
-        <div class="secao-titulo">Subconta Asaas para repasse</div>
+        <!-- Homologacao BaaS do Asaas: a tela precisa deixar claro que a conta e os servicos
+             financeiros sao do Asaas, com o selo oficial carregado da URL deles (sem lazy, e o
+             acesso a ela que o Asaas confere). -->
+        <section class="bloco-asaas" aria-labelledby="titulo-bloco-asaas">
+        <header class="bloco-asaas-topo">
+          <img class="bloco-asaas-selo"
+               src="https://baas.asaas.com/selos/Servicos_financeiros_Asaas-Reduzida-Negativo-Branco.svg?id=1dfa6ded-2b8d-442b-b724-22e62e72c5bc"
+               alt="Serviços financeiros Asaas" height="40">
+          <div>
+            <div class="bloco-asaas-titulo" id="titulo-bloco-asaas">Subconta Asaas para repasse</div>
+            <div class="bloco-asaas-sub">Conta digital, Pix e repasse gerenciados e controlados pelo Asaas</div>
+          </div>
+        </header>
+        <div class="bloco-asaas-aviso">
+          <strong>Quem presta este serviço é o Asaas.</strong> A subconta é aberta no Asaas Gestão Financeira
+          Instituição de Pagamento S.A., instituição de pagamento autorizada pelo Banco Central. O Asaas gera as
+          cobranças Pix, guarda o saldo, faz o repasse e libera os saques, e é ele quem analisa e aprova o cadastro
+          e os documentos do titular. A Contact Solution só integra o serviço à plataforma: não guarda nem movimenta
+          o dinheiro da empresa.
+          <a href="https://www.asaas.com/termos-de-uso" target="_blank" rel="noopener">Termos de Uso do Asaas</a> ·
+          <a href="/termos" target="_blank" rel="noopener">Termos de Uso da Contact Solution (seção 5)</a>
+        </div>
         @if (bancario().asaasWalletId) {
           <small class="dica-campo">
             @if (bancario().carteiraExterna) {
@@ -466,11 +487,18 @@
               <input type="text" maxlength="100" [ngModel]="subconta().bairro" (ngModelChange)="atualizarSubconta('bairro', $event)">
             </div>
           </div>
+          <label class="opcao-pagamento">
+            <input type="checkbox" [checked]="aceiteTermosAsaas()" (change)="aceiteTermosAsaas.set(!aceiteTermosAsaas()); msgSubconta.set('')">
+            <span>
+              O titular leu e aceita os <a href="https://www.asaas.com/termos-de-uso" target="_blank" rel="noopener">Termos de Uso do Asaas</a>
+              <small>Os dados acima são enviados ao Asaas para abrir a conta. A conta é do titular, no Asaas, e não da Contact Solution.</small>
+            </span>
+          </label>
           @if (msgSubconta()) {
             <div class="erro-conta">{{ msgSubconta() }}</div>
           }
           <div class="btn-grp" style="display: flex; gap: 8px; margin-top: 8px;">
-            <button class="btn btn-outline" (click)="criarSubconta()" [disabled]="criandoSubconta()">
+            <button class="btn btn-outline" (click)="criarSubconta()" [disabled]="criandoSubconta() || !aceiteTermosAsaas()">
               {{ criandoSubconta() ? 'Criando subconta...' : '🏦 Criar subconta Asaas' }}
             </button>
           </div>
@@ -510,6 +538,7 @@
             </button>
           </div>
         }
+        </section>
         }
 
         <div class="secao-titulo">Comissão da plataforma</div>
@@ -582,7 +611,7 @@
     <!-- Selo exigido pelo Asaas na homologacao BaaS; versao branca por causa do tema escuro. -->
     <div class="selo-asaas">
       <img src="https://baas.asaas.com/selos/Servicos_financeiros_Asaas-Reduzida-Negativo-Branco.svg?id=1dfa6ded-2b8d-442b-b724-22e62e72c5bc"
-           alt="Serviços financeiros Asaas" height="36" loading="lazy">
+           alt="Serviços financeiros Asaas" height="36">
     </div>
   </div>
 </div>

@@ -408,6 +408,8 @@ export class EmpresasComponent implements OnInit {
   subconta = signal<any>(this.subcontaVazia());
   criandoSubconta = signal(false);
   msgSubconta = signal('');
+  // Exigido na homologacao BaaS: o titular precisa saber que a conta e do Asaas, nao nossa.
+  aceiteTermosAsaas = signal(false);
   subcontaEhCpf = computed(() => (this.subconta().cpfCnpj || '').replace(/\D/g, '').length === 11);
 
   private subcontaVazia() {
@@ -425,6 +427,10 @@ export class EmpresasComponent implements OnInit {
   criarSubconta() {
     const empresaId = this.editingId();
     if (!empresaId) return;
+    if (!this.aceiteTermosAsaas()) {
+      this.msgSubconta.set('Confirme que o titular leu e aceita os Termos de Uso do Asaas.');
+      return;
+    }
 
     const s = this.subconta();
     const ehCpf = this.subcontaEhCpf();
@@ -669,6 +675,7 @@ export class EmpresasComponent implements OnInit {
       celular: empresa.telefone || '',
     });
     this.msgSubconta.set('');
+    this.aceiteTermosAsaas.set(false);
     this.walletIdExistente.set('');
     this.msgVinculo.set('');
     this.form.set({
@@ -696,6 +703,7 @@ export class EmpresasComponent implements OnInit {
     this.msgBancario.set('');
     this.subconta.set(this.subcontaVazia());
     this.msgSubconta.set('');
+    this.aceiteTermosAsaas.set(false);
     this.walletIdExistente.set('');
     this.msgVinculo.set('');
   }
